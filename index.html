@@ -83,16 +83,20 @@ const FOODS=[
  {id:'cutveg',name:'カット野菜',cat:'side',tags:['veg'],col:['green','orange'],price:50,snd:'koron',base:'#9cc27a',hi:'#c4e0a4',edge:'#5f8a46',shape:()=>chaikin(blob(20,15,10,.18,23),2)},
  {id:'koi',name:'鯉の甘煮',cat:'main',tags:['fish'],col:['brown'],price:130,snd:'posu',base:'#8a4f2a',hi:'#b9773f',edge:'#5a2f14',shape:()=>chaikin(jitter(rrect(70,44,12,3),3,31),2)},
  {id:'kyabetsu',name:'千切りキャベツ',cat:'side',tags:['veg'],col:['green'],price:30,snd:'mofu',base:'#cfe3a4',hi:'#e8f3cc',edge:'#93b26a',shape:()=>chaikin(blob(30,21,14,.3,41),2)},
+ {id:'koifry',name:'鯉フライ',cat:'main',tags:['fish','fried'],col:['brown'],price:170,snd:'saku',base:'#d9a04a',hi:'#f2cc80',edge:'#a06a26',shape:()=>chaikin(jitter(blob(72,30,16,.1,51),3,52),2)},
+ {id:'chikuwa',name:'ちくわ天',cat:'main',tags:['fish','fried'],col:['yellow','green'],price:90,snd:'saku',base:'#e2bb63',hi:'#f5da95',edge:'#a8822e',shape:()=>chaikin(jitter(rrect(88,28,13,4),2.5,61),2)},
+ {id:'tartar',name:'タルタル',cat:'side',tags:['sauce'],col:['white'],price:30,snd:'mofu',base:'#f4eed6',hi:'#ffffff',edge:'#cfc6a4',shape:()=>chaikin(blob(17,13,12,.25,71),2)},
+ {id:'nori',name:'のり',cat:'side',tags:['nori'],col:['green'],price:20,snd:'kasa',base:'#1f2a20',hi:'#33443a',edge:'#0f1610',shape:()=>rrect(64,46,4,2)},
  {id:'takuan',name:'たくあん',cat:'side',tags:['pickle'],col:['yellow'],price:20,snd:'pori',base:'#cfd5d8',hi:'#eef2f3',edge:'#8e979a',shape:()=>bumpy(24,24,18,.07,36)},
  {id:'ume',name:'梅干し',cat:'side',tags:['pickle'],col:['red'],price:20,snd:'koron',base:'#c9283a',hi:'#ec5a68',edge:'#8e1525',shape:()=>chaikin(blob(11,10.5,10,.12,6),2)},
 ];
 const BINS={koi:'vat',rice:'cooker',onigiri:'basket',chahan:'pan',karaage:'vat',ebi:'rack',hamburg:'vat',sake:'vat',saba:'vat',wiener:'cup',meatball:'cup',tonkatsu:'rack',tamago:'divided'};
 FOODS.forEach(f=>f.bin=BINS[f.id]||'case');
-const LAYER={kyabetsu:'under',ume:'top'}; // under=肉の下に敷く / top=ご飯の上にのせる
+const LAYER={kyabetsu:'under',ume:'top',tartar:'top'}; // under=肉の下に敷く / top=ご飯の上にのせる
 FOODS.forEach(f=>f.layer=LAYER[f.id]||'');
 const FOOD={};
 // 実物のお弁当っぽいサイズ感（箱300≒17cm）。見た目の絵はそのまま拡大、当たり判定も一緒に大きくなる
-const SIZE={rice:1.25,onigiri:1.25,chahan:1.2,karaage:1.45,ebi:1.2,hamburg:1.45,sake:1.15,saba:1.15,wiener:1.2,meatball:1.5,tonkatsu:1.3,tamago:1.3,koi:1.05,kyabetsu:1.25,broccoli:1.15,tomato:1.3,potesara:1.2,kinpira:1.2,edamame:1.2,horenso:1.2,cutveg:1.25,takuan:1.15,ume:1.4};
+const SIZE={rice:1.25,onigiri:1.25,chahan:1.2,karaage:1.45,ebi:1.2,hamburg:1.45,sake:1.15,saba:1.15,wiener:1.2,meatball:1.5,tonkatsu:1.3,tamago:1.3,koifry:1.25,chikuwa:1.1,tartar:1.2,koi:1.05,kyabetsu:1.25,broccoli:1.15,tomato:1.3,potesara:1.2,kinpira:1.2,edamame:1.2,horenso:1.2,cutveg:1.25,takuan:1.15,ume:1.4};
 FOODS.forEach((f,i)=>{let p=f.shape();const tail=f.id==='ebi'?SHRIMP_TAIL.slice():null;const c=centroid(p);p=p.map(([x,y])=>[x-c.x,y-c.y]);if(tail){f.tail0=[tail[0]-c.x,tail[1]-c.y]}
  const k=f.k=SIZE[f.id]||1;f.poly0=p;{let a=1e9,b=1e9,d=-1e9,e=-1e9;for(const[x,y]of p){a=Math.min(a,x);b=Math.min(b,y);d=Math.max(d,x);e=Math.max(e,y)}f.bb0={x0:a,y0:b,w:d-a,h:e-b}}
  p=p.map(([x,y])=>[x*k,y*k]);if(tail)f.tail=[f.tail0[0]*k,f.tail0[1]*k];
@@ -154,7 +158,7 @@ const ZOMBIES=[
    {t:'ご飯を大盛りにしてくれぇ',c:[{k:'oomori'},{k:'min',n:3}]},
    {t:'揚げ物ぉ……揚げ物をくれぇ',c:[{k:'tag',tag:'fried',n:3,label:'揚げ物'}]}],
   happy:['ぎっしりだぁ……しあわせぇ','おかわり、また来るぞぉ'],sad:['まだ入りそうだぞぉ……','お腹ぺこぺこだぁ……']},
- {id:'houtai',like:'shikiri',name:'ほうたいゾンビ',img:{idle:ZIMG[3]},iw:112,skin:'#a3b062',skin2:'#7f8c45',shirt:'#efdcc0',shirt2:'#e8d2b2',hr:40,bw:92,voice:130,fav:'sake',
+ {id:'houtai',like:'topping',name:'ほうたいゾンビ',img:{idle:ZIMG[3]},iw:112,skin:'#a3b062',skin2:'#7f8c45',shirt:'#efdcc0',shirt2:'#e8d2b2',hr:40,bw:92,voice:130,fav:'sake',
   easy:[{t:'やさいが……ほしいのぉ',c:[{k:'tag',tag:'veg',n:1,label:'野菜'}]},{t:'ごはんを、たのむよ……',c:[{k:'cat',cat:'staple',n:1}]}],
   orders:[
    {t:'お魚が食べたいのぉ。揚げ物はいらんよ',c:[{k:'tag',tag:'fish',n:1,label:'お魚'},{k:'avoid',tag:'fried',label:'揚げ物なし'},{k:'cat',cat:'staple',n:1}]},
@@ -259,6 +263,10 @@ const DECO={
  kyabetsu(c,f,r){c.lineCap='round';const cols=['#e9f3d4','#b9d78c','#f7faee','#9cc46a','#d6e9b4'];const base=r()*Math.PI;
   for(let i=0;i<120;i++){const x=f.bb.x0+r()*f.bb.w,y=f.bb.y0+r()*f.bb.h,a=base+(r()-.5)*.9,L2=7+r()*10;c.strokeStyle=cols[i%cols.length];c.lineWidth=.8+r()*.7;c.beginPath();c.moveTo(x-Math.cos(a)*L2/2,y-Math.sin(a)*L2/2);c.quadraticCurveTo(x+(r()-.5)*4,y+(r()-.5)*4,x+Math.cos(a)*L2/2,y+Math.sin(a)*L2/2);c.stroke()}
   for(let i=0;i<5;i++){const x=f.bb.x0+r()*f.bb.w,y=f.bb.y0+r()*f.bb.h;c.strokeStyle='rgba(255,255,255,.9)';c.lineWidth=1.6;c.beginPath();c.moveTo(x-5,y-1);c.lineTo(x+5,y+1);c.stroke()}},
+ koifry(c,f,r){dots(c,f,r,160,['rgba(160,100,30,.45)','rgba(255,230,160,.8)','rgba(200,130,50,.5)'],1,2.6);c.strokeStyle='rgba(140,90,30,.35)';c.lineWidth=1.2;for(let i=0;i<6;i++){c.beginPath();c.moveTo(-50+i*18,-18);c.quadraticCurveTo(-44+i*18,0,-50+i*18,18);c.stroke()}},
+ chikuwa(c,f,r){dots(c,f,r,40,['rgba(255,235,170,.8)','rgba(190,140,50,.45)'],1.5,3.2);dots(c,f,r,46,['#3f7a35','#5d9a46'],.8,1.5,false);c.fillStyle='rgba(120,80,30,.55)';c.beginPath();c.ellipse(-40,0,4,8,0,0,TAU);c.fill();c.beginPath();c.ellipse(40,0,4,8,0,0,TAU);c.fill()},
+ tartar(c,f,r){dots(c,f,r,14,['#f6e27a','#ffffff'],1,2.2);dots(c,f,r,8,['#7ab05a'],.6,1.1,false)},
+ nori(c,f,r){c.strokeStyle='rgba(80,110,70,.5)';c.lineWidth=.8;for(let i=0;i<22;i++){const x=(r()-.5)*58,y=(r()-.5)*40;c.beginPath();c.moveTo(x,y);c.lineTo(x+5+r()*6,y+(r()-.5)*2);c.stroke()}},
  saba(c,f,r){c.fillStyle='#55657a';c.fillRect(-60,-30,120,22);c.strokeStyle='#2f3b4c';c.lineWidth=1.8;for(let i=0;i<8;i++){c.beginPath();c.moveTo(-48+i*13,-20);c.quadraticCurveTo(-42+i*13,-13,-48+i*13,-8);c.stroke()}c.strokeStyle='rgba(80,40,10,.45)';c.lineWidth=3;for(let i=0;i<3;i++){c.beginPath();c.moveTo(-28+i*24,-4);c.lineTo(-18+i*24,14);c.stroke()}},
  wiener(c,f,r){c.strokeStyle='rgba(255,210,195,.8)';c.lineWidth=2;c.lineCap='round';for(let i=-1;i<=1;i++){c.beginPath();c.moveTo(i*14-4,-9);c.lineTo(i*14+4,-2);c.stroke()}c.strokeStyle='rgba(255,255,255,.55)';c.lineWidth=2.5;c.beginPath();c.moveTo(-20,-6);c.lineTo(18,-6);c.stroke()},
  meatball(c,f,r){c.fillStyle='rgba(140,40,15,.7)';c.beginPath();c.ellipse(0,-2,12,10,0,0,TAU);c.fill();c.fillStyle='rgba(255,255,255,.55)';c.beginPath();c.ellipse(-5,-6,4,2.2,-.5,0,TAU);c.fill()},
@@ -328,7 +336,8 @@ function smartPlace(f){if(!MORPH[f.id])return smartPlace1(f);for(const[sx,sy]of 
 function smartPlace1(f){if(!B)return null;const b=B.def,rice=inside().find(i=>i.f.half&&!i.f.full);const side=rice?(rice.x<0?1:-1):0;
  if(f.layer==='under'){const meat=inside().filter(i=>!i.f.layer&&(i.f.tags.includes('meat')||i.f.tags.includes('fish')));const tgts=meat.length?meat.map(m=>[m.x+(m.x>0?-1:1)*m.f.rad*.75,m.y+m.f.rad*.55]):[[side*b.w/4,0]];let best=null;
   for(const T of tgts)for(let y=-b.h/2;y<=b.h/2;y+=6)for(let x=-b.w/2;x<=b.w/2;x+=6){if(!inBox(b,x,y,4))continue;for(const r of[0,Math.PI/2,Math.PI/4]){if(!valid(f,x,y,r,null))continue;if(rice&&overlap(xform(f.cpoly,x,y,r),wp(rice)))continue;const d=Math.hypot(x-T[0],y-T[1]);if(!best||d<best.d)best={d,p:[x,y,r]}}}return best&&best.p}
- if(f.layer==='top'){if(!rice)return null;const tops=inside().filter(i=>i.f.layer==='top').length;const cx=rice.x,cy=rice.y-20+tops*26;return valid(f,cx,cy,0,null)?[cx,cy,0]:null}
+ if(f.layer==='top'){const anyRice=inside().find(i=>i.f.half);if(f.id==='tartar'){const m=inside().filter(i=>isMain(i.f)).sort((a,b)=>b.f.area-a.f.area)[0];if(!m)return null;for(const[dx,dy]of[[0,0],[-18,0],[18,0],[0,-10],[-30,4],[30,-4]]){const x=m.x+dx,y=m.y+dy;if(valid(f,x,y,0,null))return[x,y,0]}return null}
+  if(!anyRice)return null;let best=null;for(let y=-b.h/2;y<=b.h/2;y+=6)for(let x=-b.w/2;x<=b.w/2;x+=6){if(!inBox(b,x,y,10)||!valid(f,x,y,0,null))continue;const cp=xform(f.cpoly,x,y,0);if(inside().some(i=>!i.f.layer&&!i.f.half&&overlap(cp,wp(i))))continue;const d=Math.hypot(x-(anyRice.f.full?-b.w/4:anyRice.x),y-(anyRice.f.full?-b.h/5:anyRice.y));if(!best||d<best.d)best={d,p:[x,y,0]}}return best&&best.p}
  const kind=f.tags.includes('meat')||f.tags.includes('fish')?'main':f.id==='takuan'?'pickle':'fill';
  const T=kind==='main'?[side*b.w/4,0]:kind==='pickle'?(rice?[side*(f.rad+4),-b.h/2+f.rad+14]:[-b.w/4,-b.h/4]):[side*b.w/4,0];
  const rots=f.rad>30?[0,Math.PI/2,Math.PI/4,-Math.PI/4]:[0,Math.PI/2];const st=kind==='fill'?6:8;let best=null;
@@ -367,8 +376,8 @@ function evalOrder(o){const fs=inside().map(i=>i.f),out=[];for(const c of o.c){l
 
 /* ---------- customers ---------- */
 function newCustomer(){let z;do z=pick(ZOMBIES);while(z===lastZ&&ZOMBIES.length>1);lastZ=z;
- const pool=easyStage()?z.easy:z.orders.filter(o=>o.c.every(condOpen));
- cust={z,order:pick(pool.length?pool:z.easy),state:'walkin',x:L.gx-90,t:0,say:'',expr:'idle',coins:[],pay:0,stepT:0,holding:false}}
+ const pool=(easyStage()?z.easy:z.orders).filter(o=>o.c.every(condOpen));if(!pool.length)pool.push({t:'なんでもいいぞぉ……',c:[{k:'min',n:2}]});
+ cust={z,order:pick(pool),state:'walkin',x:L.gx-90,t:0,say:'',expr:'idle',coins:[],pay:0,stepT:0,holding:false}}
 const EASY_DAYS=3; // 最初のステージ：ざっくり注文で、なんでも食べる
 function easyStage(){return (save.day||1)<=EASY_DAYS}
 function custTarget(){return L.gx+L.gw*.27}
@@ -398,9 +407,11 @@ cv.addEventListener('pointerdown',e=>{e.preventDefault();au();const p=ptr(e);
  if(inRect(p,leverRect())){toggleMode();return}
  if(L.vat&&L.vat.tabsH)for(let i=0;i<save.vat.tiers.length;i++)if(inRect(p,tierTab(i))){save.vat.cur=i;persist();sfx('tap');return}
  {const pc=inVat(p)&&hitPiece(p);if(pc){press={kind:'vat',pc,x:p.x,y:p.y,id:e.pointerId,touch:p.touch};return}}
+ {const pb=pileBounds();if(pb&&inRect(p,pb)){collectPile();return}}
  if(mode==='prep'){{const s=save.phase!=='night'&&stnDone(p);if(s){press={kind:'stn',s,x:p.x,y:p.y,id:e.pointerId,touch:p.touch};return}}
   if(!kitchenTap(p)&&p.y>L.iY)toast(save.phase==='morning'?'仕込みが済んだらレバーで開店！':'いまは仕込み中。レバーで営業にもどれるよ');return}
  if(cust&&cust.state==='pay'&&cust.coins.length){const cb=coinBounds();if(cb&&inRect(p,cb)){collectCoins();return}}
+ {const pb=pileBounds();if(pb&&inRect(p,pb)){collectPile();return}}
  if(B&&B.closed&&!B.handed&&onBox(p.x,p.y)){press={kind:'box',x:p.x,y:p.y,id:e.pointerId,touch:p.touch};return}
  const it=hitItem(p.x,p.y);if(it){press={kind:'item',it,x:p.x,y:p.y,id:e.pointerId,touch:p.touch};return}
  for(const id of ACTIVE_BOX)if(inSlot(p,L.slots[id])){press={kind:'boxsel',bid:id,x:p.x,y:p.y,id:e.pointerId};return}
@@ -458,6 +469,7 @@ function endDrag(p,cancel){
    if(vs.ok){pc.x=vs.x;pc.y=vs.y;pc.r=vs.r;pc.bump=.5;vatTier().push(pc);persist();items.splice(items.indexOf(it),1);sfx('put');return}
    if(drag.from==='stn'){backToStn(it);return}
    if(it.piece){flyAway(it);sfx('ng');return}}
+  if(!cancel&&mode==='sale'&&B&&!B.closed&&it.f.id==='nori'){const[ux,uy]=toBox(px,py);const rice=inside().find(i=>i.f.full&&!i.nori);if(inBox(B.def,ux,uy,-40)&&rice&&it.piece){rice.nori=true;sfx('kasa');it.piece.n=(it.piece.n||1)-1;if(it.piece.n<=0){items.splice(items.indexOf(it),1);persist();return}}flyAway(it);return}
   if(!cancel&&mode==='sale'&&B&&!B.closed){const[ux,uy]=toBox(px,py);if(inBox(B.def,ux,uy,-40)){
     if(it.f.half){if(placeHalf(it,ux,uy))return;toast('ご飯の場所があいてないよ')}else
     if(valid(it.f,ux,uy,it.rot,it)){placeItem(it,ux,uy);return}
@@ -478,6 +490,7 @@ function flyAway(it){it.st='fly';const id=(it.f.orig||it.f).id;let pc=it.piece;c
  if(!pc){const sp=vatFind(t,id);if(sp)pc={f:id,x:sp.x,y:sp.y,r:sp.r}}
  if(pc){pc.bump=.4;t.push(pc);persist();const rc=pieceRect(pc);it.fx=rc.x+rc.w/2;it.fy=rc.y+rc.h/2}else{toast('バットがいっぱいで戻せなかった…');it.fx=it.sx;it.fy=it.sy+30}it.piece=null}
 function tapAction(pr){
+ if(pr.kind==='vat'&&pr.pc.f==='nori'){const pc=pr.pc;if(mode==='sale'&&B&&!B.closed){const rice=inside().find(i=>i.f.full&&!i.nori);if(!rice){toast(inside().some(i=>i.f.full)?'のりはもうのってるよ':'先にご飯を入れてね');sfx('ng');pc.wob=1;return}rice.nori=true;rice.bounce=.6;sfx('kasa');pc.n=(pc.n||1)-1;if(pc.n<=0)vatRemove(pc);persist();floats.push({t:'のり！',x:B.sx,y:B.sy-20,life:1});return}vatRotate(pc);return}
  if(pr.kind==='vat'){if(mode==='sale'&&B&&!B.closed&&!B.carry){const pc=pr.pc,rc=pieceRect(pc);vatRemove(pc);if(tapToBox(pc.f,{x:rc.x+rc.w/2,y:rc.y+rc.h/2}))return;vatTier().push(pc);persist();pc.wob=1;sfx('ng');toast('もう入らないみたい');return}
   vatRotate(pr.pc);return}
  if(pr.kind==='stn'){const s=pr.s;if(s.state==='burnt'){s.state='empty';s.rec=null;s.prog=0;s.over=0;s.left=0;saveCook();sfx('poi');floats.push({t:'ポイ…',x:s.r.x+s.r.w*.45,y:s.r.y+s.r.h*.3,life:1});return}const food=recOf(s).food,n=s.left,got=vatAdd(food,n);if(!got){toast('バットがいっぱい！並べかえてすき間をつくろう');sfx('ng');return}s.left-=got;if(s.left<=0){s.state='empty';s.rec=null;s.prog=0;s.over=0}saveCook();sfx('store');floats.push({t:`${FOOD[food].name} ×${got} → バット`,x:s.r.x+s.r.w*.45,y:s.r.y+s.r.h*.2,life:1.3});if(s.left>0)toast('バットに入りきらなかった分は鍋に残ってるよ');return}
@@ -500,10 +513,10 @@ function selectBox(id){const def=BOX[id];if(B&&B.closed){toast('ふたを開け�
  if(!B){const s=L.slots[id];B={def,sx:s.x,sy:s.y,sc:.15,closed:false,wrapped:false,carry:false,handed:false,bounce:0};sfx('posu');return}
  if(B.def===def)return;const its=inside();const old=B.def;B.def=def;const sv=its.map(it=>[it.f,it.x,it.y]);its.forEach(it=>{if(it.f.half){const nf=HALF[it.f.orig.id][def.id];it.x=Math.abs(it.rot)>1?-nf.home:nf.home;it.y=0;it.f=nf}});if(its.every(it=>{it.wp=null;return valid(it.f,it.x,it.y,it.rot,it)})){B.bounce=1;sfx('posu');its.forEach(it=>it.wp=null);return}
  B.def=old;its.forEach((it,i)=>{it.f=sv[i][0];it.x=sv[i][1];it.y=sv[i][2];it.wp=null});toast('中身が入りきらないよ');sfx('ng')}
-const LIKEN={irodori:'いろどり',meat:'お肉',gissiri:'ぎっしり',shikiri:'仕切り',red:'赤いもの'};
+const LIKEN={topping:'ご飯に一工夫',irodori:'いろどり',meat:'お肉',gissiri:'ぎっしり',shikiri:'仕切り',red:'赤いもの'};
 function beauty(){const its=inside(),fs=its.map(i=>i.f),cols=new Set(fs.flatMap(f=>f.col.map(c=>c==='orange'?'brown':c)));
  const irodori=['red','green','yellow','brown'].every(c=>cols.has(c)),fill=fillRatio(),gissiri=fill>=.78,suka=its.length>0&&fill<.45,
- shikiri=fs.some(f=>f.id==='takuan')||!!(B&&B.baran),topping=its.some(i=>i.furi)||fs.some(f=>f.layer==='top'),
+ nori=!!(B&&B.def.rice==='nori'),shikiri=!nori&&(fs.some(f=>f.id==='takuan')||!!(B&&B.baran)),topping=its.some(i=>i.furi)||fs.some(f=>f.layer==='top'),
  meat=fs.filter(f=>f.tags.includes('meat')||f.tags.includes('fish')).length>=2,red=fs.filter(f=>f.col.includes('red')).length>=3;
  const stars=(irodori?1:0)+(gissiri?1:0)+((shikiri||topping)?1:0);return{irodori,gissiri,suka,shikiri,topping,meat,red,stars,fill}}
 function closeLid(){if(B&&!B.closed&&lid.st!=='show'){const rice=inside().find(i=>i.f.half&&!i.f.full),okazu=inside().some(i=>!i.f.half&&!i.f.layer);if(rice&&okazu)B.baran=true;
@@ -523,7 +536,12 @@ function handOver(){if(!cust||!(cust.state==='wait'||cust.state==='hmm')){toast(
  setTimeout(()=>{if(cust)sfx(rate>=1?'yay':'voice',cust.z.voice)},300);
 }
 const MEH=['うーん……まぁ、いいかぁ','ちょっと足りないけど……もらうぞぉ','次はちゃんと頼むぞぉ……'];
-function collectCoins(){const c=cust;sfx('chari');save.money+=c.pay;save.served++;save.today=(save.today||0)+1;persist();floats.push({t:`+¥${c.pay.toLocaleString('ja-JP')}`,x:L.gx+64,y:L.tY+40,life:1.6});c.coins=[];c.state='leave';c.t=0}
+// お代はカウンターにたまる（取らなくてもゾンビは帰る）。タップでまとめて回収
+let pile=[];
+function dropCoins(){const c=cust;save.pend=(save.pend||0)+c.pay;save.served++;save.today=(save.today||0)+1;persist();for(const co of c.coins){if(pile.length<24)pile.push({x:co.x,y:co.y-Math.floor(pile.length/8)*3*L.zk,d:0})}c.coins=[];c.state='leave';c.t=0}
+function pileBounds(){if(!(save.pend>0))return null;if(!pile.length)for(let i=0;i<Math.min(8,2+Math.round(save.pend/300));i++)pile.push({x:L.gx+L.gw*.5+(i%4)*20*L.zk,y:L.kY+L.kH*.45-Math.floor(i/4)*4*L.zk,d:0});let x0=1e9,x1=-1e9;for(const c of pile){x0=Math.min(x0,c.x);x1=Math.max(x1,c.x)}return{x:x0-24,y:L.kY-14,w:x1-x0+48,h:L.kH+22}}
+function collectPile(){const v=save.pend||0;if(!v)return;save.money+=v;save.pend=0;pile=[];persist();sfx('chari');floats.push({t:`+¥${v.toLocaleString('ja-JP')}`,x:L.gx+64,y:L.tY+40,life:1.6})}
+function collectCoins(){if(cust&&cust.coins.length)dropCoins();collectPile()}
 function sparkle(it){const[sx,sy]=[it.sx,it.sy];for(let i=0;i<7;i++){const a=Math.random()*TAU,v=20+Math.random()*30;parts.push({x:sx+Math.cos(a)*it.f.rad*S*.6,y:sy+Math.sin(a)*it.f.rad*S*.6,vx:Math.cos(a)*v,vy:Math.sin(a)*v-10,life:.7,col:'#fff8d0'})}}
 
 /* ---------- update ---------- */
@@ -556,7 +574,8 @@ function update(dt){T+=dt;hintPulse=Math.max(0,hintPulse-dt);
   else if(c.state==='hmm'&&c.t>3.2){c.state='wait';c.t=0}
   else if(c.state==='happy'&&c.t>1.1&&!c.coins.length&&c.holding){c.state='pay';const n=clamp(Math.round(c.pay/120),2,6);for(let i=0;i<n;i++)c.coins.push({x:c.x+L.gw*.2+(i%3)*22*L.zk+(Math.random()-.5)*6,y:L.kY+L.kH*.45+Math.floor(i/3)*-5*L.zk,v:0,d:i*.06})}
   else if(c.state==='leave'&&c.t>.7){c.x+=150*dt;c.stepT+=dt;if(c.stepT>.33){c.stepT=0;sfx('step')}if(c.x>L.gx+L.gw+100){cust=null;if(save.today>=DAY_CUST)endDay()}}
-  for(const co of c.coins)co.d-=dt}
+  for(const co of c.coins)co.d-=dt;
+  if(c.state==='pay'&&c.coins.length&&c.coins.every(co=>co.d<-1.2))dropCoins()}
  for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt}parts=parts.filter(p=>p.life>0);
  for(const f of floats){f.y-=22*dt;f.life-=dt}floats=floats.filter(f=>f.life>0);
  for(const t of toasts)t.life-=dt;toasts=toasts.filter(t=>t.life>0);
@@ -617,9 +636,11 @@ function drawCounter(c){const x0=L.gx,w=L.gw,y=L.kY,h=L.kH;
  c.fillStyle='rgba(255,255,255,.1)';for(let i=1;i<4;i++)c.fillRect(x0,y+h*i/4.5,w,1);
  c.fillStyle='#6c7470';c.fillRect(x0,y+h-7,w,7);c.fillStyle='#545b58';c.fillRect(x0,y+h-1.5,w,1.5);
  drawLever(c);
+ {const pb=pileBounds();if(pb){for(const co of pile){const k=L.zk;c.fillStyle='#8f6d1e';c.beginPath();c.ellipse(co.x,co.y+2,11*k,5.5*k,0,0,TAU);c.fill();c.fillStyle='#d9b24a';c.beginPath();c.ellipse(co.x,co.y,11*k,5.5*k,0,0,TAU);c.fill();c.strokeStyle='#8f6d1e';c.lineWidth=1;c.stroke()}
+  c.font=`800 11px ${FONT}`;c.textAlign='center';c.textBaseline='middle';const tx=pb.x+pb.w/2,ty=L.kY-8;c.lineWidth=3;c.strokeStyle='rgba(255,255,255,.8)';const tt=`¥${save.pend.toLocaleString('ja-JP')} タップで回収`;c.strokeText(tt,tx,ty);c.fillStyle=`rgba(42,38,38,${.7+.3*Math.sin(T*5)})`;c.fillText(tt,tx,ty);c.textBaseline='alphabetic'}}
  if(cust){if(shut<.5)drawZombie(c,cust,true);
   for(const co of cust.coins){if(co.d>0)continue;const k=L.zk,bob=-co.d<.2?Math.sin(-co.d*15)*3:0;c.fillStyle='#8f6d1e';c.beginPath();c.ellipse(co.x,co.y+2-bob,11*k,5.5*k,0,0,TAU);c.fill();c.fillStyle='#d9b24a';c.beginPath();c.ellipse(co.x,co.y-bob,11*k,5.5*k,0,0,TAU);c.fill();c.strokeStyle='#8f6d1e';c.lineWidth=1;c.stroke()}
-  if(cust.state==='pay'&&cust.coins.length){const cb=coinBounds();c.font=`800 11.5px ${FONT}`;c.textAlign='left';c.textBaseline='middle';const tx=cb.x+cb.w+2;c.fillStyle=`rgba(42,38,38,${.6+.35*Math.sin(T*5)})`;c.fillText('← タップ！',tx,y+h*.45);c.textBaseline='alphabetic'}}}
+  if(false){const cb=coinBounds();c.font=`800 11.5px ${FONT}`;c.textAlign='left';c.textBaseline='middle';const tx=cb.x+cb.w+2;c.fillStyle=`rgba(42,38,38,${.6+.35*Math.sin(T*5)})`;c.fillText('← タップ！',tx,y+h*.45);c.textBaseline='alphabetic'}}}
 
 function wrapText(c,t,maxW){const out=[];for(const para of t.split('\n')){let line='';for(const ch of para){if(c.measureText(line+ch).width>maxW&&line){out.push(line);line=ch}else line+=ch}out.push(line)}return out}
 function drawSpeech(c,wx0,wx1){const cu=cust;if(shut>.3)return;if(cu.state==='walkin'||(cu.state==='leave'&&cu.t>.6))return;const txt=cu.state==='wait'?cu.order.t:cu.say;if(!txt)return;
@@ -748,9 +769,9 @@ function drawWork(c){drawTable(c);
    else{const[ux,uy]=toBox(...dragPos());c.translate(ux,uy);c.rotate(it.rot);path(c,it.f.poly);c.strokeStyle='rgba(190,60,50,.85)';c.lineWidth=2.5;c.stroke()}c.restore()}
   if(B.closed&&lid.st==='on'){c.save();c.translate(B.sx,B.sy);const k=S*B.sc*(1+.03*Math.sin((1-B.bounce)*16)*B.bounce);c.scale(k,k);drawLidShape(c,B.def,B.wrapped,B.chop);c.restore()}}
  drawTicket(c);drawHint(c)}
-function drawItems(c){const ok=it=>it.st==='box'||(it.st==='drag'&&lid.st==='closing');for(const ly of['base','under','','top'])for(const it of items){if(!ok(it)||(it.f.layer||'')!==ly)continue;drawItem(c,it,false);if(it.f.half&&(it.furi||it.f.full))drawRiceExtras(c,it)}}
+function drawItems(c){const ok=it=>it.st==='box'||(it.st==='drag'&&lid.st==='closing');for(const ly of['base','under','','top'])for(const it of items){if(!ok(it)||(it.f.layer||'')!==ly)continue;drawItem(c,it,false);if(it.f.half&&(it.furi||it.nori))drawRiceExtras(c,it)}}
 function drawRiceExtras(c,it){c.save();c.translate(it.sx,it.sy);c.scale(S*it.sc,S*it.sc);c.rotate(it.sr);const f=it.f,r=rng(it.f.seed+9);
- if(f.full){c.save();path(c,f.poly);c.clip();const nr=rng(f.seed+3);c.beginPath();const N=40;for(let i=0;i<N;i++){const a=i/N*TAU,j=.86+nr()*.06;c.lineTo(Math.cos(a)*f.bb.w/2*j,Math.sin(a)*f.bb.h/2*j)}c.closePath();c.fillStyle='#1e2a1f';c.fill();
+ if(it.nori){c.save();path(c,f.poly);c.clip();const nr=rng(f.seed+3);c.beginPath();const N=40;for(let i=0;i<N;i++){const a=i/N*TAU,j=.86+nr()*.06;c.lineTo(Math.cos(a)*f.bb.w/2*j,Math.sin(a)*f.bb.h/2*j)}c.closePath();c.fillStyle='#1e2a1f';c.fill();
   c.strokeStyle='rgba(70,95,60,.5)';c.lineWidth=1;for(let i=0;i<40;i++){const x=(nr()-.5)*f.bb.w*.8,y=(nr()-.5)*f.bb.h*.8;c.beginPath();c.moveTo(x,y);c.lineTo(x+6+nr()*8,y+(nr()-.5)*3);c.stroke()}
   c.fillStyle='rgba(255,255,255,.06)';c.beginPath();c.ellipse(-f.bb.w*.15,-f.bb.h*.2,f.bb.w*.22,f.bb.h*.1,-.3,0,TAU);c.fill();
   for(let i=0;i<30;i++){c.fillStyle='rgba(180,140,90,.55)';c.fillRect((nr()-.5)*f.bb.w*.75,(nr()-.5)*f.bb.h*.75,2.5,1.6)} // おかかの粒
@@ -763,6 +784,8 @@ function drawShow(c){const sh=B.show,t=sh.t,a=Math.min(1,t*4)*(t>0.9?Math.max(0,
  c.font=`800 12px ${FONT}`;tags.forEach((tg,i)=>{const y=B.sy+14+i*17;c.lineWidth=3;c.strokeStyle='#3b2d21';c.strokeText(tg,cx,y);c.fillStyle=tg==='スカスカ…'?'#ffb0a0':'#fff3c8';c.fillText(tg,cx,y)});
  if(sh.stars>=2&&Math.random()<.3)parts.push({x:B.sx+(Math.random()-.5)*B.def.w*S*B.sc,y:B.sy+(Math.random()-.5)*B.def.h*S*B.sc,vx:0,vy:-20,life:.8,col:'#fff8d0'});
  c.restore();c.textBaseline='alphabetic'}
+function drawKinBaran(c){if(!B||!inside().some(i=>i.f.full))return;for(const it of inside()){if(it.f.id!=='kinpira')continue;c.save();c.translate(B.sx,B.sy);c.scale(S*B.sc,S*B.sc);const x=it.x+it.f.rad*.85,h=it.f.rad*1.1;
+  c.fillStyle='#3f9a3c';c.strokeStyle='#2a6a28';c.lineWidth=1.2;c.beginPath();c.moveTo(x,it.y+h);for(let y=it.y+h;y>=it.y-h;y-=10){c.lineTo(x-5,y-5);c.lineTo(x,y-10)}c.lineTo(x+3,it.y-h);c.lineTo(x+3,it.y+h);c.closePath();c.fill();c.stroke();c.restore()}}
 function drawBaran(c){if(!B||!B.baran)return;const rice=inside().find(i=>i.f.half&&!i.f.full);if(!rice)return;c.save();c.translate(B.sx,B.sy);c.scale(S*B.sc,S*B.sc);const x=rice.x<0?-1:1,h=B.def.h/2-14;
  c.fillStyle='#3f9a3c';c.strokeStyle='#2a6a28';c.lineWidth=1.2;c.beginPath();c.moveTo(x,-h);for(let y=-h;y<=h;y+=12){c.lineTo(x+(rice.x<0?7:-7),y+6);c.lineTo(x,y+12)}c.lineTo(x-(rice.x<0?2:-2),h);c.lineTo(x-(rice.x<0?2:-2),-h);c.closePath();c.fill();c.stroke();c.restore()}
 function drawItem(c,it,lifted){c.save();c.globalAlpha=it.alpha;c.translate(it.sx,it.sy);const wob=it.wob?Math.sin(it.wob*30)*.12*it.wob:0;c.rotate(it.sr+wob);
@@ -777,7 +800,7 @@ function drawItem(c,it,lifted){c.save();c.globalAlpha=it.alpha;c.translate(it.sx
   c.beginPath();c.ellipse(cx,cy+oy,rx,ry,0,0,TAU);c.strokeStyle='rgba(185,165,125,.7)';c.lineWidth=1.4;c.stroke();c.restore()}}
  if(it.glow>0){path(c,it.f.poly);c.strokeStyle=`rgba(255,250,215,${it.glow*.9})`;c.lineWidth=4/(S*it.sc);c.stroke()}
  c.restore()}
-function drawHint(c){let t='';if(!cust||cust.state==='walkin')t='お客さんが来るよ…';else if(cust.state==='happy'||cust.state==='pay')t='カウンターのお代をタップしてうけとろう';else if(cust.state==='leave')t='ありがとうございました！';else if(!B)t='左の容器をタップして、お弁当箱を出そう';else if(!B.closed&&!inside().length)t='下のバットの料理をタップして詰めよう';else if(!B.closed){const done=evalOrder(cust.order).every(r=>r.ok);t=done?'注文クリア！ 右のふたをのせよう':'伝票をみながら詰めよう'}else if(B.closed&&!B.handed)t=(cust.order.c.some(c=>c.k==='wrap')&&!B.wrapped?'包みをのせて、':'')+'お弁当をカウンターまでドラッグ！';
+function drawHint(c){let t='';if(!cust||cust.state==='walkin')t='お客さんが来るよ…';else if(cust.state==='happy'||cust.state==='pay')t='お代はカウンターにたまるよ（タップでまとめて回収）';else if(cust.state==='leave')t='ありがとうございました！';else if(!B)t='左の容器をタップして、お弁当箱を出そう';else if(!B.closed&&!inside().length)t='下のバットの料理をタップして詰めよう';else if(!B.closed){const done=evalOrder(cust.order).every(r=>r.ok);t=done?'注文クリア！ 右のふたをのせよう':'伝票をみながら詰めよう'}else if(B.closed&&!B.handed)t=(cust.order.c.some(c=>c.k==='wrap')&&!B.wrapped?'包みをのせて、':'')+'お弁当をカウンターまでドラッグ！';
  if(!t)return;c.font=`800 10.5px ${FONT}`;c.textAlign='center';c.textBaseline='middle';c.fillStyle=hintPulse>0?'#fff3c8':'#e3e8e5';c.fillText(t,L.gx+L.gw/2,L.wY+L.wH-L.lip/2);c.textBaseline='alphabetic'}
 
 /* ---------- drawing: ingredient storage ---------- */
@@ -804,7 +827,7 @@ function drawTray(c){const x0=L.gx,y0=L.iY,w=L.gw,h=L.iH+L.sab;
    ========================================================= */
 const VAT_COLS=16,VAT_ROWS=7,VAT_SPLIT=16,VAT_LV=2; // バットは2段（上のタブで切り替え）。VAT_LV を増やせば段が増える
 // 料理ごとの占有マス [横,縦]（r=1 で90度回転）
-const VSZ={rice:[2,2],onigiri:[1,1],chahan:[2,2],karaage:[1,1],ebi:[3,1],hamburg:[2,2],sake:[3,1],saba:[3,1],wiener:[2,1],meatball:[1,1],tonkatsu:[3,2],
+const VSZ={nori:[2,2],koifry:[3,2],chikuwa:[3,1],tartar:[1,1],rice:[2,2],onigiri:[1,1],chahan:[2,2],karaage:[1,1],ebi:[3,1],hamburg:[2,2],sake:[3,1],saba:[3,1],wiener:[2,1],meatball:[1,1],tonkatsu:[3,2],
  tamago:[2,1],koi:[2,1],kyabetsu:[1,1],takuan:[1,1],ume:[1,1],broccoli:[1,1],tomato:[1,1],potesara:[1,1],kinpira:[2,1],edamame:[2,1],horenso:[2,1],cutveg:[1,1]};
 const vsz=id=>VSZ[id]||[1,1];
 const pdim=pc=>{const[w,h]=vsz(pc.f);return pc.r?[h,w]:[w,h]};
@@ -815,12 +838,15 @@ const vatTier=()=>save.vat.tiers[save.vat.cur];
 function vatGrid(tier,ign){const g=[];for(let y=0;y<VAT_ROWS;y++)g.push(new Array(VAT_COLS).fill(null));for(const pc of tier){if(pc===ign)continue;const[w,h]=pdim(pc);for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(g[pc.y+j])g[pc.y+j][pc.x+i]=pc}return g}
 function vatFits(tier,id,x,y,r,ign,g){const[w0,h0]=vsz(id),[w,h]=r?[h0,w0]:[w0,h0];if(x<0||y<0||x+w>VAT_COLS||y+h>VAT_ROWS)return false;if(x<VAT_SPLIT&&x+w>VAT_SPLIT)return false;g=g||vatGrid(tier,ign);for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(g[y+j][x+i])return false;return true}
 function vatFind(tier,id,g){g=g||vatGrid(tier);const[w,h]=vsz(id);const rs=w===h?[0]:[0,1];for(let x=0;x<VAT_COLS;x++)for(let y=0;y<VAT_ROWS;y++)for(const r of rs)if(vatFits(tier,id,x,y,r,null,g))return{x,y,r};return null}
-function vatAdd(id,n,fx){let placed=0;const order=[save.vat.cur,...save.vat.tiers.map((_,i)=>i).filter(i=>i!==save.vat.cur)];
+const STACK={nori:30}; // 重ねて置ける食材（1マス分に何枚まで）
+function vatAdd(id,n,fx){if(STACK[id]){let left=n;for(const t of save.vat.tiers)for(const pc of t){if(pc.f!==id||left<=0)continue;const add=Math.min(left,STACK[id]-(pc.n||1));if(add>0){pc.n=(pc.n||1)+add;left-=add;pc.bump=1}}
+  while(left>0){const ti=save.vat.cur,t=save.vat.tiers[ti],sp=vatFind(t,id);if(!sp)break;const k=Math.min(left,STACK[id]);t.push({f:id,x:sp.x,y:sp.y,r:sp.r,n:k,bump:1});left-=k}persist();return n-left}
+ let placed=0;const order=[save.vat.cur,...save.vat.tiers.map((_,i)=>i).filter(i=>i!==save.vat.cur)];
  for(let k=0;k<n;k++){let ok=false;for(const ti of order){const t=save.vat.tiers[ti],sp=vatFind(t,id);if(sp){const pc={f:id,x:sp.x,y:sp.y,r:sp.r,bump:1};t.push(pc);placed++;ok=true;break}}if(!ok)break}
  persist();return placed}
 function vatCanFit(id,n){const tmp=save.vat.tiers.map(t=>t.slice());let c=0;for(let k=0;k<n;k++){let ok=false;for(const t of tmp){const sp=vatFind(t,id);if(sp){t.push({f:id,x:sp.x,y:sp.y,r:sp.r});ok=true;break}}if(!ok)break;c++}return c>=n}
 function vatRemove(pc){for(const t of save.vat.tiers){const i=t.indexOf(pc);if(i>=0){t.splice(i,1);persist();return true}}return false}
-function stockOf(f){let n=0;for(const t of save.vat.tiers)for(const pc of t)if(pc.f===f.id)n++;return n}
+function stockOf(f){let n=0;for(const t of save.vat.tiers)for(const pc of t)if(pc.f===f.id)n+=pc.n||1;return n}
 function vatLayout(){const pad=9,tabsH=save.vat&&save.vat.tiers.length>1?24:0,ow=L.gw-12,oh=L.iH-10;
  const cs=Math.floor(Math.min((ow-2*pad)/VAT_COLS,(oh-2*pad-tabsH)/VAT_ROWS));const vw=cs*VAT_COLS+2*pad,vh=cs*VAT_ROWS+2*pad;
  const vx=Math.round(L.gx+(L.gw-vw)/2),vy=Math.round(L.iY+tabsH+(L.iH-tabsH-vh)/2);
@@ -863,7 +889,7 @@ function drawVat(c){if(!L.vat)vatLayout();const V=L.vat;if(!L.vatBg)buildVatBg()
  if(dragging){c.save();c.globalAlpha=.16;c.strokeStyle='#ffffff';c.lineWidth=1;for(let i=0;i<=VAT_COLS;i++){if(i===0||i===VAT_SPLIT||i===VAT_COLS)continue;const x=colX(i)+.5;c.beginPath();c.moveTo(x,V.gy);c.lineTo(x,V.gy+V.gh);c.stroke()}for(const[a,b]of[[0,VAT_SPLIT],[VAT_SPLIT,VAT_COLS]])for(let j=1;j<VAT_ROWS;j++){c.beginPath();c.moveTo(colX(a),V.gy+j*V.cs+.5);c.lineTo(colX(b-1)+V.cs,V.gy+j*V.cs+.5);c.stroke()}c.restore()}
  for(const pc of vatTier()){const rc=pieceRect(pc),f=FOOD[pc.f];c.save();if(pc.bump){const k=1+.18*Math.sin(pc.bump*Math.PI);c.translate(rc.x+rc.w/2,rc.y+rc.h/2);c.scale(k,k);c.translate(-rc.x-rc.w/2,-rc.y-rc.h/2)}
   if(pc.wob){c.translate(Math.sin(pc.wob*30)*2*pc.wob,0)}
-  c.fillStyle='rgba(40,46,48,.2)';c.beginPath();c.ellipse(rc.x+rc.w/2+1,rc.y+rc.h/2+3,rc.w*.42,rc.h*.4,0,0,TAU);c.fill();drawFoodIn(c,f,rc,pc.r,.94);c.restore()}
+  c.fillStyle='rgba(40,46,48,.2)';c.beginPath();c.ellipse(rc.x+rc.w/2+1,rc.y+rc.h/2+3,rc.w*.42,rc.h*.4,0,0,TAU);c.fill();if(pc.n){const k=Math.min(4,pc.n);for(let i=k-1;i>=0;i--){drawFoodIn(c,f,{x:rc.x+i*2,y:rc.y-i*2,w:rc.w,h:rc.h},pc.r,.86)}c.font=`800 11px ${FONT}`;c.textAlign='right';c.textBaseline='bottom';c.lineWidth=3;c.strokeStyle='#1d1a16';c.strokeText(`×${pc.n}`,rc.x+rc.w-2,rc.y+rc.h-1);c.fillStyle='#fff3c8';c.fillText(`×${pc.n}`,rc.x+rc.w-2,rc.y+rc.h-1);c.textBaseline='alphabetic'}else drawFoodIn(c,f,rc,pc.r,.94);c.restore()}
  if(dragging&&drag.vs){const vs=drag.vs,[w,h]=(()=>{const[a,b]=vsz(drag.it.piece.f);return vs.r?[b,a]:[a,b]})();const x=colX(vs.x),y=V.gy+vs.y*V.cs;
   c.fillStyle=vs.ok?'rgba(255,255,235,.35)':'rgba(200,60,50,.25)';c.fillRect(x,y,w*V.cs,h*V.cs);c.strokeStyle=vs.ok?'rgba(255,255,255,.95)':'rgba(190,60,50,.9)';c.lineWidth=2;c.setLineDash([4,3]);c.strokeRect(x+1,y+1,w*V.cs-2,h*V.cs-2);c.setLineDash([])}
  if(!vatTier().length&&!dragging){c.fillStyle='rgba(60,66,68,.45)';c.font=`800 11px ${FONT}`;c.textAlign='center';c.textBaseline='middle';c.fillText(mode==='prep'?'仕込んだ料理がここに入るよ':'からっぽ…仕込みしよう',V.x+V.w/2,V.y+V.h/2);c.textBaseline='alphabetic'}}
@@ -893,6 +919,10 @@ const RAW=[
  {id:'wien',name:'ウインナー',ch:'ウ',price:200,col:'#d4685a'},
  {id:'tama',name:'卵',ch:'卵',price:150,col:'#f2e6c8'},
  {id:'koi',name:'鯉',ch:'鯉',price:250,col:'#b0825a'},
+ {id:'chikuwa',name:'ちくわ',ch:'竹',price:120,col:'#e6c28a'},
+ {id:'gobou',name:'ごぼう',ch:'牛',price:100,col:'#8a6a4a'},
+ {id:'nori',name:'のり',ch:'海',price:100,col:'#2b3a2c',direct:'nori',yield:10},
+ {id:'tartar',name:'タルタル',ch:'タ',price:120,col:'#f4eed6',direct:'tartar',yield:8},
  {id:'kyabetsu',name:'キャベツ',ch:'キ',price:120,col:'#b8d98a'},
  {id:'yasai',name:'野菜',ch:'菜',price:150,col:'#8fbf6a'},
  {id:'takuan',name:'たくあん',ch:'沢',price:100,col:'#f3d23a',direct:'takuan',yield:8},
@@ -912,20 +942,21 @@ const RECIPES=[
  {food:'saba',    st:'pan',  raw:'saba',time:5,yield:3},
  {food:'wiener',  st:'pan',  raw:'wien',time:3,yield:6},
  {food:'tamago',  st:'pan',  raw:'tama',time:4,yield:4},
- {food:'koi',     st:'pan',  raw:'koi', time:5,yield:3},
+ {food:'koifry',  st:'fry',  raw:'koi', time:6,yield:3},
+ {food:'chikuwa', st:'fry',  raw:'chikuwa',time:4,yield:4},
  {food:'kyabetsu',st:'board',raw:'kyabetsu',time:2,yield:5},
  {food:'cutveg',  st:'board',raw:'yasai',time:3,yield:3},
  {food:'broccoli',st:'board',raw:'yasai',time:2,yield:5},
  {food:'tomato',  st:'board',raw:'yasai',time:2,yield:6},
  {food:'horenso', st:'board',raw:'yasai',time:3,yield:4},
  {food:'edamame', st:'board',raw:'yasai',time:2,yield:6},
- {food:'kinpira', st:'board',raw:'yasai',time:4,yield:4},
+ {food:'kinpira', st:'pan',  raw:'gobou',time:4,yield:4},
  {food:'potesara',st:'board',raw:'yasai',time:4,yield:4},
 ];
 const RECBY={};RECIPES.forEach(r=>RECBY[r.food]=r);
 /* メニュー解放：何日目から作れる／仕入れられるか（ここをいじれば順番を変えられる） */
 // いまは流れを確認するため、最初の5品だけ（古米→ご飯、ひき肉→ハンバーグ、鯉→甘煮、キャベツ→千切り、たくあん）。ほかは 99＝未解放
-const UNLOCK={rice:1,hamburg:1,kyabetsu:1,takuan:1,koi:1,tomato:1,broccoli:1,ume:1};FOODS.forEach(f=>{if(!(f.id in UNLOCK))UNLOCK[f.id]=99});
+const UNLOCK={rice:1,nori:1,koifry:1,chikuwa:1,kinpira:1,tartar:1,takuan:1,ume:1}; // のり弁セットFOODS.forEach(f=>{if(!(f.id in UNLOCK))UNLOCK[f.id]=99});
 const curDay=()=>Math.max(1,save.day||0);
 const foodOpen=id=>(UNLOCK[id]||1)<=curDay();
 const recOpen=rc=>foodOpen(rc.food);
@@ -966,7 +997,7 @@ function spot(to){if(to==='raw')return{x:K.raw.x+K.raw.w*.8,y:K.raw.y+K.raw.h*.8
 
 /* ---- day cycle ---- */
 function openShop(){save.phase='day';save.openSec=0;persist();if(!cust)newCustomer()}
-function endDay(){cust=null;save.phase='night';save.mode='prep';persist();if(mode==='sale')toggleMode(true);hand.queue=[];hand.work=false;hand.carry=null;K.cart={};toast('閉店！夜は携帯で仕入れよう')}
+function endDay(){if(save.pend>0){collectPile();toast('カウンターのお代を回収したよ')}cust=null;save.phase='night';save.mode='prep';persist();if(mode==='sale')toggleMode(true);hand.queue=[];hand.work=false;hand.carry=null;K.cart={};toast('閉店！夜は携帯で仕入れよう')}
 function payBills(){if(!save.day){sleep();return}const bc=billCalc(),tot=bc.elec+bc.gas;save.money-=tot;persist();sfx('chari');floats.push({t:`-¥${tot.toLocaleString('ja-JP')}`,x:L.gx+40,y:L.tY+60,life:1.6});fade={t:0,text:'おやすみなさい',sub:`営業 ${bc.h}時間ぶん\n電気代 -¥${bc.elec}　ガス代 -¥${bc.gas}\n残り ¥${save.money.toLocaleString('ja-JP')}`,next:sleep}}
 function sleep(){const got=[];for(const id in save.incoming){const n=save.incoming[id];if(!n)continue;const r=RAWBY[id];if(r.direct){const want=r.yield*n,got2=vatAdd(r.direct,want);if(got2<want)got.push(`（${want-got2}個入りきらず）`)}else save.raw[id]=(save.raw[id]||0)+n;got.push(`${r.name}×${n}`)}
  save.incoming={};save.day++;save.today=0;save.phase='morning';persist();fade={t:0,text:`${save.day}日目 朝5:00`,sub:(got.length?'仕入れが届いた！ '+got.join(' '):'仕入れはなし')+(newMenu(save.day).length?'\n新メニュー解放！ '+newMenu(save.day).join('・'):'')};sfx('ding')}
