@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <title>ゾンビ弁当</title>
 <meta name="claude:search" content="ゾンビ弁当（ZOMBIE BENTO）は、キッチンカーの窓口に来るかわいいゾンビのお客さんに、お弁当を詰めて売るスマホ向けパズルゲーム。食材をドラッグして弁当箱に詰め、タップで回転し、ふたを閉めて窓口へ渡す。木の作業台と夕暮れの窓口が見えるレトロでかわいい見た目。">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="ゾンビ弁当">
 <meta name="theme-color" content="#2b2333">
 <link rel="manifest" href="manifest.json">
@@ -180,7 +180,7 @@ function sfx(n,a){if(!save.sound||!au())return;try{SFX[n](a)}catch(e){}}
 let DPR=1,VW=0,VH=0,S=1;const L={};
 const saEl=document.getElementById('sa');
 function layout(){const cs=getComputedStyle(saEl),sa={t:parseFloat(cs.paddingTop)||0,b:parseFloat(cs.paddingBottom)||0,l:parseFloat(cs.paddingLeft)||0,r:parseFloat(cs.paddingRight)||0};
- VW=window.innerWidth;VH=window.innerHeight;DPR=Math.min(window.devicePixelRatio||1,3);cv.width=Math.round(VW*DPR);cv.height=Math.round(VH*DPR);cv.style.width=VW+'px';cv.style.height=VH+'px';
+ const vr0=saEl.getBoundingClientRect();VW=Math.round(vr0.width)||window.innerWidth;VH=Math.round(vr0.height)||window.innerHeight;DPR=Math.min(window.devicePixelRatio||1,3);cv.width=Math.round(VW*DPR);cv.height=Math.round(VH*DPR);cv.style.width=VW+'px';cv.style.height=VH+'px';
  const H=VH-sa.t-sa.b,GW=Math.min(VW-sa.l-sa.r,Math.max(340,H*.62),560);
  L.gx=sa.l+(VW-sa.l-sa.r-GW)/2;L.gw=GW;L.sat=sa.t;L.sab=sa.b;
  L.tY=sa.t;L.tH=Math.round(H*.25);L.kY=L.tY+L.tH;L.kH=Math.round(H*.08);L.wY=L.kY+L.kH;L.wH=Math.round(H*.42);L.iY=L.wY+L.wH;L.iH=VH-sa.b-L.iY;
@@ -650,7 +650,10 @@ function draw(){const c=X;c.setTransform(DPR,0,0,DPR,0,0);c.fillStyle='#2b2333';
 
 let last=performance.now();
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);draw();requestAnimationFrame(frame)}
-window.addEventListener('resize',()=>{layout();for(const o of[lid,wrap,chop])o.sx=0;});
+function relayout(){layout();for(const o of[lid,wrap,chop])o.sx=0}
+window.addEventListener('resize',relayout);window.addEventListener('orientationchange',()=>setTimeout(relayout,250));window.addEventListener('pageshow',relayout);
+if(window.visualViewport)visualViewport.addEventListener('resize',relayout);
+[100,400,1000,2500].forEach(ms=>setTimeout(relayout,ms));
 layout();newCustomer();requestAnimationFrame(frame);
 window.__zb={get items(){return items},get B(){return B},get cust(){return cust},L,selectBox,FOODS,autoPlace,evalOrder};
 
