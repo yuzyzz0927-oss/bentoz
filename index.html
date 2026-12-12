@@ -107,30 +107,35 @@ function boxPath(c,b,e){c.beginPath();if(b.kind==='rrect')rr(c,-b.w/2-e,-b.h/2-e
 /* ---------- data: zombies & orders ---------- */
 const ZOMBIES=[
  {id:'futsu',name:'ふつうのゾンビ',skin:'#9cc58a',skin2:'#7da86c',shirt:'#5f86b5',shirt2:'#4a6d96',hr:40,bw:96,voice:150,fav:'karaage',
+  easy:[{t:'にく……にくをくれぇ……',c:[{k:'tag',tag:'meat',n:1,label:'お肉'}]},{t:'なんでもいいぞぉ……',c:[{k:'min',n:2}]},{t:'ごはん……たべたいぃ',c:[{k:'cat',cat:'staple',n:1}]}],
   orders:[
    {t:'唐揚げを3つ入れてくれぇ……',c:[{k:'id',id:'karaage',n:3},{k:'cat',cat:'staple',n:1}]},
    {t:'今日はおまかせで……',c:[{k:'kinds',n:4}]},
    {t:'卵焼きとウインナー、あとご飯ぁ',c:[{k:'id',id:'tamago',n:1},{k:'id',id:'wiener',n:2},{k:'cat',cat:'staple',n:1}]}],
   happy:['うまそぉ……ありがとなぁ','これこれぇ……','いいにおいだぁ……'],sad:['うーん、なにか足りないぞぉ','もうちょっとだぁ……']},
  {id:'kuishin',name:'食いしん坊ゾンビ',skin:'#a9c77a',skin2:'#8aa95c',shirt:'#e09a3a',shirt2:'#bf7c22',hr:44,bw:124,voice:110,fav:'hamburg',
+  easy:[{t:'にくぅ……いっぱいぃ……',c:[{k:'tag',tag:'meat',n:2,label:'お肉'}]},{t:'はらへったぁ……なんでもぉ',c:[{k:'min',n:3}]}],
   orders:[
    {t:'とにかくお腹いっぱいにしてくれぇ',c:[{k:'fill',min:.55}]},
    {t:'ご飯を大盛りにしてくれぇ',c:[{k:'area',tag:'rice',min:.3},{k:'min',n:4}]},
    {t:'お肉だけのお弁当がいいぞぉ',c:[{k:'only',tags:['meat','rice'],label:'お肉とご飯だけ'},{k:'min',n:5}]}],
   happy:['ぎっしりだぁ……しあわせぇ','おかわり、また来るぞぉ'],sad:['まだ入りそうだぞぉ……','お腹ぺこぺこだぁ……']},
  {id:'kid',name:'子どもゾンビ',skin:'#b5d99c',skin2:'#96bd7e',shirt:'#f2c94c',shirt2:'#d4a92c',hr:35,bw:74,voice:260,fav:'wiener',
+  easy:[{t:'おにく！おにくちょうだい！',c:[{k:'tag',tag:'meat',n:1,label:'お肉'}]},{t:'なんでもいいからはやくぅ！',c:[{k:'min',n:2}]}],
   orders:[
    {t:'かわいいお弁当を作って！',c:[{k:'colors',n:4},{k:'kinds',n:5}]},
    {t:'野菜は苦手なんだぁ',c:[{k:'avoid',tag:'veg',label:'野菜なし'},{k:'min',n:5}]},
    {t:'丸いお弁当箱がいい！ミートボールも！',c:[{k:'box',box:'round'},{k:'id',id:'meatball',n:2}]}],
   happy:['わぁい！かわいい！','ママに見せるんだぁ！'],sad:['えー、ちがうよぉ','もっとちゃんとしてぇ']},
  {id:'jii',name:'おじいちゃんゾンビ',skin:'#a7bb9c',skin2:'#889c7e',shirt:'#8a6a4a',shirt2:'#6c5034',hr:40,bw:92,voice:120,fav:'sake',
+  easy:[{t:'やさいが食べたいのぉ',c:[{k:'tag',tag:'veg',n:1,label:'野菜'}]},{t:'ごはんを、たのむよ',c:[{k:'cat',cat:'staple',n:1}]}],
   orders:[
    {t:'お魚が食べたいのぉ。揚げ物はいらんよ',c:[{k:'tag',tag:'fish',n:1,label:'お魚'},{k:'avoid',tag:'fried',label:'揚げ物なし'},{k:'cat',cat:'staple',n:1}]},
    {t:'梅干しとたくあんは欠かせんのぉ',c:[{k:'id',id:'ume',n:1},{k:'id',id:'takuan',n:1},{k:'id',id:'rice',n:1}]},
    {t:'小判型で、包んでもらえるかのぉ',c:[{k:'box',box:'oval'},{k:'wrap'},{k:'kinds',n:3}]}],
   happy:['ほっほ、ありがたいのぉ','長生き……はもうしとるか'],sad:['ふむ……ちと違うのぉ','もう少し、たのむよ']},
  {id:'hone',name:'がいこつのお客さん',skin:'#f3eee2',skin2:'#d8d0bd',shirt:'#8b6fc0',shirt2:'#6c519e',hr:38,bw:84,voice:200,fav:'tomato',skull:true,
+  easy:[{t:'おやさい、ちょうだい♪',c:[{k:'tag',tag:'veg',n:1,label:'野菜'}]},{t:'なんでもいいわ♪',c:[{k:'min',n:2}]}],
   orders:[
    {t:'赤い食べ物をいっぱい入れて♪',c:[{k:'color',col:'red',n:5}]},
    {t:'緑のものでヘルシーにお願い',c:[{k:'color',col:'green',n:4},{k:'avoid',tag:'fried',label:'揚げ物なし'}]},
@@ -294,7 +299,9 @@ function evalOrder(o){const fs=inside().map(i=>i.f),out=[];for(const c of o.c){l
 
 /* ---------- customers ---------- */
 function newCustomer(){let z;do z=pick(ZOMBIES);while(z===lastZ&&ZOMBIES.length>1);lastZ=z;
- cust={z,order:pick(z.orders),state:'walkin',x:L.gx-90,t:0,say:'',expr:'idle',coins:[],pay:0,stepT:0,holding:false}}
+ cust={z,order:pick(easyStage()?z.easy:z.orders),state:'walkin',x:L.gx-90,t:0,say:'',expr:'idle',coins:[],pay:0,stepT:0,holding:false}}
+const EASY_DAYS=3; // 最初のステージ：ざっくり注文で、なんでも食べる
+function easyStage(){return (save.day||1)<=EASY_DAYS}
 function custTarget(){return L.gx+L.gw*.27}
 
 /* ---------- interaction ---------- */
@@ -307,7 +314,7 @@ function hitItem(px,py){if(!B||B.closed||B.carry)return null;const[ux,uy]=toBox(
 const inRect=(p,r)=>p.x>=r.x&&p.x<=r.x+r.w&&p.y>=r.y&&p.y<=r.y+r.h;
 const inSlot=(p,s)=>Math.abs(p.x-s.x)<s.w/2&&Math.abs(p.y-s.y)<s.h/2;
 function onBox(px,py){if(!B)return false;const[ux,uy]=toBox(px,py);return inBox(B.def,ux,uy,-18)}
-function trayFoods(){return FOODS.filter(f=>f.cat===tab)}
+function trayFoods(extra){return FOODS.filter(f=>f.cat===tab&&(stockOf(f)>0||f===extra))}
 function toast(t){toasts=[{t,life:2.2}]}
 
 cv.addEventListener('pointerdown',e=>{e.preventDefault();au();const p=ptr(e);
@@ -395,7 +402,7 @@ function handOver(){if(!cust||!(cust.state==='wait'||cust.state==='hmm')){toast(
  if(!inside().length){cust.state='hmm';cust.t=0;cust.say='からっぽだぞぉ……';sfx('voice',cust.z.voice);return}
  const res=evalOrder(cust.order),rate=res.filter(r=>r.ok).length/res.length;
  B.handed=true;sfx('su');persist();const fr=fillRatio(),fav=inside().some(i=>i.f.id===cust.z.fav);
- let pay=(120+inside().reduce((s,i)=>s+i.f.price,0)+Math.round(fr*150)+(fav?80:0)+(B.chop?20:0))*(.5+.5*rate);pay=Math.round(pay/10)*10;cust.pay=pay;
+ let pay=(120+inside().reduce((s,i)=>s+i.f.price,0)+Math.round(fr*150)+(fav?80:0)+(B.chop?20:0))*(easyStage()?.8+.2*rate:.5+.5*rate);pay=Math.round(pay/10)*10;cust.pay=pay;
  cust.mood=rate>=1?'good':'meh';cust.sat=Math.round(rate*100);cust.state='happy';cust.t=0;
  cust.say=rate>=1?(fav?`${FOOD[cust.z.fav].name}、大好物だぁ！\n`:'')+pick(cust.z.happy):pick(MEH)+`\n（満足度 ${cust.sat}%）`;
  setTimeout(()=>{if(cust)sfx(rate>=1?'yay':'voice',cust.z.voice)},300);
@@ -729,7 +736,7 @@ function kitchenLayout(){const x=L.gx+8,y=L.wY+8,w=L.gw-16,h=L.wH-L.lip-14;
  K.home={x:L.gx+L.gw/2,y:y+h*.42};K.picker=null;
  if(!hand.x){hand.x=hand.tx=K.home.x;hand.y=hand.ty=K.home.y}}
 function spot(to){if(to==='raw')return{x:K.raw.x+K.raw.w*.8,y:K.raw.y+K.raw.h*.85};
- if(to.startsWith('bin:')){const f=FOOD[to.slice(4)];tab=f.cat;const i=trayFoods().indexOf(f),c=L.cells[i];return{x:c.x+c.w/2,y:c.y+c.h*.55}}
+ if(to.startsWith('bin:')){const f=FOOD[to.slice(4)];tab=f.cat;const i=trayFoods(f).indexOf(f),c=L.cells[i];return{x:c.x+c.w/2,y:c.y+c.h*.55}}
  const r=COOKBY[to].r;return to==='board'?{x:r.x+r.w*.8,y:r.y+r.h*.75}:{x:r.x+r.w*.8,y:r.y+r.h*.55}}
 
 /* ---- day cycle ---- */
