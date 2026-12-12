@@ -102,24 +102,27 @@ FOODS.forEach((f,i)=>{let p=f.shape();const tail=f.id==='ebi'?SHRIMP_TAIL.slice(
 
 /* ---------- data: boxes ---------- */
 const BOXES=[
- {id:'square',name:'四角',kind:'rrect',w:300,h:266,r:28,rim:'#c48a52',rim2:'#9e6a38',in:'#f6e7cc',lid:'#c9563f',lid2:'#a8402c'},
- {id:'round',name:'丸',kind:'circle',w:282,h:282,rim:'#d8574b',rim2:'#b23e34',in:'#fdf0e2',lid:'#3f8f86',lid2:'#2c6f67'},
- {id:'oval',name:'小判',kind:'ellipse',w:312,h:236,rim:'#86b9a9',rim2:'#5f9585',in:'#eef5ef',lid:'#e3a33a',lid2:'#c08424'},
+ {id:'square',name:'四角',rice:'half',kind:'rrect',w:300,h:266,r:28,rim:'#c48a52',rim2:'#9e6a38',in:'#f6e7cc',lid:'#c9563f',lid2:'#a8402c'},
+ {id:'round',name:'丸',rice:'half',kind:'circle',w:282,h:282,rim:'#d8574b',rim2:'#b23e34',in:'#fdf0e2',lid:'#3f8f86',lid2:'#2c6f67'},
+ {id:'tawara',name:'俵',rice:'nori',kind:'rrect',w:324,h:232,r:78,rim:'#ece9e1',rim2:'#c7c2b6',in:'#fbfaf6',lid:'#dfe5e4',lid2:'#b8c3c2'},
+ {id:'oval',name:'小判',rice:'nori',kind:'ellipse',w:312,h:236,rim:'#86b9a9',rim2:'#5f9585',in:'#eef5ef',lid:'#e3a33a',lid2:'#c08424'},
 ];
-const ACTIVE_BOX=['oval']; // いま使うお弁当箱（とりあえず小判形だけ）
+const ACTIVE_BOX=['tawara']; // いま使うお弁当箱（俵形＝角の丸い四角、のり弁盛り）。容器を増やすときは BOXES に足してここに id を入れる
 const BOX={};BOXES.forEach(b=>{BOX[b.id]=b;b.area=b.kind==='rrect'?b.w*b.h-(4-Math.PI)*b.r*b.r:Math.PI*b.w/2*b.h/2});
 /* ご飯（白ご飯・チャーハン）は1回でお弁当箱の半分を埋める。箱ごとに半分の形を作る */
 const HALF_IDS=['rice','chahan'],HALF={};
-function halfPoly(b,m,gap){const p=[],N=64;for(let i=0;i<=N;i++){const a=Math.PI/2+i/N*Math.PI;let x,y;
+function halfPoly(b,m,gap,full){const p=[],N=full?96:64;for(let i=0;i<(full?N:N+1);i++){const a=full?i/N*TAU:Math.PI/2+i/N*Math.PI;let x,y;
   if(b.kind==='rrect'){const hw=b.w/2-m,hh=b.h/2-m,r=Math.max(2,b.r-m);const ca=Math.cos(a),sa=Math.sin(a);let t=Math.min(hw/Math.max(1e-6,Math.abs(ca)),hh/Math.max(1e-6,Math.abs(sa)));x=ca*t;y=sa*t;
    const ax=Math.abs(x),ay=Math.abs(y);if(ax>hw-r&&ay>hh-r){const cx=Math.sign(x)*(hw-r),cy=Math.sign(y)*(hh-r),d=Math.atan2(y-cy,x-cx);x=cx+Math.cos(d)*r;y=cy+Math.sin(d)*r}}
   else{x=Math.cos(a)*(b.w/2-m);y=Math.sin(a)*(b.h/2-m)}
-  p.push([Math.min(x,-gap),y])}return p}
-function makeHalf(base,b){const v=Object.create(base);let p=halfPoly(b,7,3);const c=centroid(p);p=p.map(([x,y])=>[x-c.x,y-c.y]);v.home=c.x;v.half=true;v.orig=base;v.boxId=b.id;v.k=1;v.poly=v.poly0=p;v.area=c.a;
+  p.push([full?x:Math.min(x,-gap),y])}return p}
+function makeHalf(base,b,full){const v=Object.create(base);let p=halfPoly(b,full?6:7,3,full);if(full){v.full=true;v.layer='base'}const c=centroid(p);p=p.map(([x,y])=>[x-c.x,y-c.y]);v.home=c.x;v.half=true;v.orig=base;v.boxId=b.id;v.k=1;v.poly=v.poly0=p;v.area=c.a;
  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9,rad=0;for(const[x,y]of p){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);rad=Math.max(rad,Math.hypot(x,y))}
  v.bb=v.bb0={x0,y0,w:x1-x0,h:y1-y0};v.rad=rad;const st=Math.ceil(p.length/26);v.cpoly=p.filter((_,j)=>j%st===0).map(([x,y])=>[x*.97,y*.97]);v.wpoly=p.filter((_,j)=>j%st===0);return v}
-function halfOf(f,b){return HALF[f.id]&&HALF[f.id][b.id]}
-function initHalves(){for(const id of HALF_IDS){HALF[id]={};for(const b of BOXES)HALF[id][b.id]=makeHalf(FOOD[id],b)}}
+/* ご飯の盛り方は容器ごと（BOXES[].rice）：'nori'＝のり弁（箱いっぱいにご飯＋のり、上におかず） / 'half'＝幕の内（ご飯半分） */
+const FULLR={};
+function halfOf(f,b){if((b.rice||'half')==='nori')return FULLR[f.id]&&FULLR[f.id][b.id];return HALF[f.id]&&HALF[f.id][b.id]}
+function initHalves(){for(const id of HALF_IDS){HALF[id]={};FULLR[id]={};for(const b of BOXES){HALF[id][b.id]=makeHalf(FOOD[id],b);FULLR[id][b.id]=makeHalf(FOOD[id],b,true)}}}
 function inBox(b,x,y,m=0){if(b.kind==='rrect'){const ax=Math.abs(x),ay=Math.abs(y),hw=b.w/2-m,hh=b.h/2-m,r=Math.max(1,b.r-m);if(ax>hw||ay>hh)return false;if(ax>hw-r&&ay>hh-r)return Math.hypot(ax-(hw-r),ay-(hh-r))<=r;return true}
  if(b.kind==='circle')return x*x+y*y<=(b.w/2-m)**2;const a=b.w/2-m,c=b.h/2-m;return (x/a)**2+(y/c)**2<=1}
 initHalves();
@@ -156,7 +159,7 @@ const ZOMBIES=[
   orders:[
    {t:'お魚が食べたいのぉ。揚げ物はいらんよ',c:[{k:'tag',tag:'fish',n:1,label:'お魚'},{k:'avoid',tag:'fried',label:'揚げ物なし'},{k:'cat',cat:'staple',n:1}]},
    {t:'梅干しとたくあんは欠かせんのぉ',c:[{k:'id',id:'ume',n:1},{k:'id',id:'takuan',n:1},{k:'id',id:'rice',n:1}]},
-   {t:'小判型で、ぐるぐる包んでおくれ',c:[{k:'box',box:'oval'},{k:'wrap'},{k:'kinds',n:3}]}],
+   {t:'ぐるぐる包んでおくれ',c:[{k:'wrap'},{k:'kinds',n:3}]}],
   happy:['ほっほ、傷にしみるのぉ','ぐるぐる……ありがとのぉ'],sad:['ふむ……ちと違うのぉ','もう少し、たのむよ']},
  {id:'hone',like:'red',name:'がいこつゾンビ',img:{idle:ZIMG[4]},iw:108,skin:'#efe3c8',skin2:'#d8c9a8',shirt:'#efe3c8',shirt2:'#e2d4b4',hr:38,bw:84,voice:200,fav:'tomato',skull:true,
   easy:[{t:'おやさい、ちょうだい♪',c:[{k:'tag',tag:'veg',n:1,label:'野菜'}]},{t:'なんでもいいわ♪',c:[{k:'min',n:2}]}],
@@ -230,7 +233,7 @@ function layout(){const cs=getComputedStyle(saEl),sa={t:parseFloat(cs.paddingTop
  S=Math.min((GW-2*L.colW-14)/334,(L.wH-L.railH-L.lip-8)/302);
  L.bx=L.gx+GW/2;L.by=L.wY+L.railH+(L.wH-L.railH-L.lip)/2+2;
  const st0=L.wY+L.railH+4,sh=(L.wH-L.railH-L.lip-10)/3;L.slots={};
- ['square','round','oval'].forEach((id,i)=>L.slots[id]={x:L.gx+4+L.colW/2,y:ACTIVE_BOX.includes(id)?st0+sh*(ACTIVE_BOX.indexOf(id)+.5):-999,w:L.colW,h:sh});
+ BOXES.map(b=>b.id).forEach((id,i)=>L.slots[id]={x:L.gx+4+L.colW/2,y:ACTIVE_BOX.includes(id)?st0+sh*(ACTIVE_BOX.indexOf(id)+.5):-999,w:L.colW,h:sh});
  ['lid','wrap','chop'].forEach((id,i)=>L.slots[id]={x:L.gx+GW-4-L.colW/2,y:st0+sh*(i+.5),w:L.colW,h:sh});
  L.mini=(L.colW-12)/334;
  L.cells=[];L.tabs=[];if(typeof vatLayout==='function'&&save.vat)vatLayout();
@@ -284,7 +287,7 @@ function paintFood(c,f){
  c.fillStyle='rgba(255,255,255,.16)';c.beginPath();c.ellipse(f.bb.x0+f.bb.w*.36,f.bb.y0+f.bb.h*.3,f.bb.w*.24,f.bb.h*.16,-.3,0,TAU);c.fill();
  c.fillStyle='rgba(60,35,15,.13)';c.beginPath();c.ellipse(0,f.bb.y0+f.bb.h*1.02,f.bb.w*.62,f.bb.h*.32,0,0,TAU);c.fill();c.restore();
  path(c,f.poly);c.lineWidth=f.lw||1.6;c.strokeStyle=f.edge;c.lineJoin='round';c.stroke()}
-function allFoods(){const a=FOODS.slice();for(const id in HALF)for(const k in HALF[id])a.push(HALF[id][k]);for(const k in MORPHV)a.push(MORPHV[k]);return a}
+function allFoods(){const a=FOODS.slice();for(const id in HALF)for(const k in HALF[id])a.push(HALF[id][k],FULLR[id][k]);for(const k in MORPHV)a.push(MORPHV[k]);return a}
 /* すき間に合わせて形が変わる料理（ブロッコリー・たくあん・キャベツなど）：つぶれた・小さくなった版を作る */
 const MORPH={broccoli:1,takuan:1,kyabetsu:1,potesara:1,kinpira:1,horenso:1,cutveg:1},MORPHV={};
 const MORPH_STEPS=[[1,1],[.85,.85],[1,.72],[.72,1],[.72,.72],[.85,.55],[.55,.85],[.58,.58],[.45,.45]];
@@ -322,7 +325,7 @@ function magnet(f,x,y,rot,ign){let best=null;for(const[dx,dy]of DIRS){for(let d=
 function snugCount(f,x,y,rot,ign){let n=0;for(const[dx,dy]of DIRS)if(!valid(f,x+dx*5,y+dy*5,rot,ign))n++;return n}
 // タップで詰めるときの置き場所：肉・魚はおかずスペースの真ん中、たくあんはご飯のそば、野菜はすき間
 function smartPlace(f){if(!MORPH[f.id])return smartPlace1(f);for(const[sx,sy]of MORPH_STEPS){const v=morphOf(f,sx,sy),p=smartPlace1(v);if(p){p.f=v;return p}}return null}
-function smartPlace1(f){if(!B)return null;const b=B.def,rice=inside().find(i=>i.f.half);const side=rice?(rice.x<0?1:-1):0;
+function smartPlace1(f){if(!B)return null;const b=B.def,rice=inside().find(i=>i.f.half&&!i.f.full);const side=rice?(rice.x<0?1:-1):0;
  if(f.layer==='under'){const meat=inside().filter(i=>!i.f.layer&&(i.f.tags.includes('meat')||i.f.tags.includes('fish')));const tgts=meat.length?meat.map(m=>[m.x+(m.x>0?-1:1)*m.f.rad*.75,m.y+m.f.rad*.55]):[[side*b.w/4,0]];let best=null;
   for(const T of tgts)for(let y=-b.h/2;y<=b.h/2;y+=6)for(let x=-b.w/2;x<=b.w/2;x+=6){if(!inBox(b,x,y,4))continue;for(const r of[0,Math.PI/2,Math.PI/4]){if(!valid(f,x,y,r,null))continue;if(rice&&overlap(xform(f.cpoly,x,y,r),wp(rice)))continue;const d=Math.hypot(x-T[0],y-T[1]);if(!best||d<best.d)best={d,p:[x,y,r]}}}return best&&best.p}
  if(f.layer==='top'){if(!rice)return null;const tops=inside().filter(i=>i.f.layer==='top').length;const cx=rice.x,cy=rice.y-20+tops*26;return valid(f,cx,cy,0,null)?[cx,cy,0]:null}
@@ -342,7 +345,7 @@ function tapToBox(food,from){const base=FOOD[food];if(!B||B.closed)return false;
 function autoPlace(f){if(!B)return null;const b=B.def,rots=[0,Math.PI/2,Math.PI/4,-Math.PI/4];for(let y=-b.h/2+f.rad*.3;y<=b.h/2;y+=9)for(let x=-b.w/2+f.rad*.3;x<=b.w/2;x+=9){if(!inBox(b,x,y,6))continue;for(const r of rots)if(valid(f,x,y,r,null))return[x,y,r]}return null}
 function boxC(){return[B.sx,B.sy]}
 function toBox(px,py){return[(px-B.sx)/(S*B.sc),(py-B.sy)/(S*B.sc)]}
-function fillRatio(){if(!B)return 0;return Math.min(1,inside().filter(i=>!i.f.layer).reduce((s,i)=>s+i.f.area,0)/B.def.area)}
+function fillRatio(){if(!B)return 0;const nori=inside().some(i=>i.f.full);return Math.min(1,inside().filter(i=>!i.f.layer).reduce((s,i)=>s+i.f.area,0)/(B.def.area*(nori?.55:1)))}
 
 /* ---------- orders ---------- */
 function evalOrder(o){const fs=inside().map(i=>i.f),out=[];for(const c of o.c){let lab='',ok=false,h;switch(c.k){
@@ -441,7 +444,7 @@ function updateDragValid(){const it=drag.it;const[px,py]=dragPos();drag.over=fal
  if(mode!=='sale'||!B||B.closed)return;const[ux,uy]=toBox(px,py);if(!inBox(B.def,ux,uy,-40))return;drag.over=true;
  if(it.f.half){const o=riceUnder(it.f,ux,uy);if(o){drag.mori=o;return}drag.mori=null;const sp=halfSpots(it.f).sort((a,b)=>Math.abs(a[0]-ux)-Math.abs(b[0]-ux)).find(([x,y,r])=>valid(it.f,x,y,r,it));if(sp){drag.snap=[sp[0],sp[1]];drag.srot=sp[2]}return}
  if(valid(it.f,ux,uy,it.rot,it)){drag.ok=true;return}drag.snap=snapSearch(it.f,ux,uy,it.rot,it,24)}
-function halfSpots(f){return[[f.home,0,0],[-f.home,0,Math.PI]]}
+function halfSpots(f){return f.full?[[f.home,0,0]]:[[f.home,0,0],[-f.home,0,Math.PI]]}
 function riceUnder(f,ux,uy){return inside().find(o=>o.f.half&&o.f.orig===f.orig&&pip(toLocal(o,ux,uy),o.f.poly)&&(o.mori||0)<2)}
 function toLocal(o,ux,uy){const dx=ux-o.x,dy=uy-o.y,co=Math.cos(-o.rot),si=Math.sin(-o.rot);return[dx*co-dy*si,dx*si+dy*co]}
 function moriUp(o,it){o.mori=(o.mori||0)+1;o.bounce=1;o.glow=1;sfx('fuwa');setTimeout(()=>sfx('pokon'),90);sparkle(o);if(it){const i=items.indexOf(it);if(i>=0)items.splice(i,1)}floats.push({t:o.mori>1?'特盛り！':'大盛り！',x:B.sx+o.x*S*B.sc,y:B.sy+o.y*S*B.sc-20,life:1.2})}
@@ -503,7 +506,7 @@ function beauty(){const its=inside(),fs=its.map(i=>i.f),cols=new Set(fs.flatMap(
  shikiri=fs.some(f=>f.id==='takuan')||!!(B&&B.baran),topping=its.some(i=>i.furi)||fs.some(f=>f.layer==='top'),
  meat=fs.filter(f=>f.tags.includes('meat')||f.tags.includes('fish')).length>=2,red=fs.filter(f=>f.col.includes('red')).length>=3;
  const stars=(irodori?1:0)+(gissiri?1:0)+((shikiri||topping)?1:0);return{irodori,gissiri,suka,shikiri,topping,meat,red,stars,fill}}
-function closeLid(){if(B&&!B.closed&&lid.st!=='show'){const rice=inside().find(i=>i.f.half),okazu=inside().some(i=>!i.f.half&&!i.f.layer);if(rice&&okazu)B.baran=true;
+function closeLid(){if(B&&!B.closed&&lid.st!=='show'){const rice=inside().find(i=>i.f.half&&!i.f.full),okazu=inside().some(i=>!i.f.half&&!i.f.layer);if(rice&&okazu)B.baran=true;
   const bt=beauty();B.show={t:0,stars:bt.stars,bt};if(bt.suka){for(const it of inside()){if(!it.f.half){const[mx,my]=magnet(it.f,it.x+10,it.y+6,it.rot,it);if(valid(it.f,mx,my,it.rot,it)){it.x=mx;it.y=my;it.wp=null}}it.wob=1}sfx('koron');toast('スカスカで中身がかたよった…')}lid.st='show';sfx(bt.stars>=2?'pokon':'su');if(bt.stars>=1)for(const it of inside())if(Math.random()<.6)sparkle(it);return}
  lid.st='closing';sfx('su')}
 function doWrap(){wrap.st='closing'}
@@ -745,8 +748,13 @@ function drawWork(c){drawTable(c);
    else{const[ux,uy]=toBox(...dragPos());c.translate(ux,uy);c.rotate(it.rot);path(c,it.f.poly);c.strokeStyle='rgba(190,60,50,.85)';c.lineWidth=2.5;c.stroke()}c.restore()}
   if(B.closed&&lid.st==='on'){c.save();c.translate(B.sx,B.sy);const k=S*B.sc*(1+.03*Math.sin((1-B.bounce)*16)*B.bounce);c.scale(k,k);drawLidShape(c,B.def,B.wrapped,B.chop);c.restore()}}
  drawTicket(c);drawHint(c)}
-function drawItems(c){const ok=it=>it.st==='box'||(it.st==='drag'&&lid.st==='closing');for(const ly of['under','','top'])for(const it of items){if(!ok(it)||(it.f.layer||'')!==ly)continue;drawItem(c,it,false);if(it.f.half&&(it.furi||it.baran))drawRiceExtras(c,it)}}
+function drawItems(c){const ok=it=>it.st==='box'||(it.st==='drag'&&lid.st==='closing');for(const ly of['base','under','','top'])for(const it of items){if(!ok(it)||(it.f.layer||'')!==ly)continue;drawItem(c,it,false);if(it.f.half&&(it.furi||it.f.full))drawRiceExtras(c,it)}}
 function drawRiceExtras(c,it){c.save();c.translate(it.sx,it.sy);c.scale(S*it.sc,S*it.sc);c.rotate(it.sr);const f=it.f,r=rng(it.f.seed+9);
+ if(f.full){c.save();path(c,f.poly);c.clip();const nr=rng(f.seed+3);c.beginPath();const N=40;for(let i=0;i<N;i++){const a=i/N*TAU,j=.86+nr()*.06;c.lineTo(Math.cos(a)*f.bb.w/2*j,Math.sin(a)*f.bb.h/2*j)}c.closePath();c.fillStyle='#1e2a1f';c.fill();
+  c.strokeStyle='rgba(70,95,60,.5)';c.lineWidth=1;for(let i=0;i<40;i++){const x=(nr()-.5)*f.bb.w*.8,y=(nr()-.5)*f.bb.h*.8;c.beginPath();c.moveTo(x,y);c.lineTo(x+6+nr()*8,y+(nr()-.5)*3);c.stroke()}
+  c.fillStyle='rgba(255,255,255,.06)';c.beginPath();c.ellipse(-f.bb.w*.15,-f.bb.h*.2,f.bb.w*.22,f.bb.h*.1,-.3,0,TAU);c.fill();
+  for(let i=0;i<30;i++){c.fillStyle='rgba(180,140,90,.55)';c.fillRect((nr()-.5)*f.bb.w*.75,(nr()-.5)*f.bb.h*.75,2.5,1.6)} // おかかの粒
+  c.restore()}
  if(it.furi){path(c,f.poly);c.clip();const cx=f.bb.x0+f.bb.w/2,cy=f.bb.y0+f.bb.h/2;for(let i=0;i<140;i++){const a=r()*TAU,d=Math.sqrt(r())*Math.min(f.bb.w,f.bb.h)*.42;c.fillStyle=['#2f5a2a','#e2c24a','#3a2a1e','#f0e6c8','#c9622f'][i%5];c.fillRect(cx+Math.cos(a)*d,cy+Math.sin(a)*d*1.3,2.2,1.6)}}
  c.restore()}
 function drawShow(c){const sh=B.show,t=sh.t,a=Math.min(1,t*4)*(t>0.9?Math.max(0,(1.1-t)/.2):1);c.save();c.globalAlpha=a;const cx=B.sx,cy=B.sy-18;
@@ -755,7 +763,7 @@ function drawShow(c){const sh=B.show,t=sh.t,a=Math.min(1,t*4)*(t>0.9?Math.max(0,
  c.font=`800 12px ${FONT}`;tags.forEach((tg,i)=>{const y=B.sy+14+i*17;c.lineWidth=3;c.strokeStyle='#3b2d21';c.strokeText(tg,cx,y);c.fillStyle=tg==='スカスカ…'?'#ffb0a0':'#fff3c8';c.fillText(tg,cx,y)});
  if(sh.stars>=2&&Math.random()<.3)parts.push({x:B.sx+(Math.random()-.5)*B.def.w*S*B.sc,y:B.sy+(Math.random()-.5)*B.def.h*S*B.sc,vx:0,vy:-20,life:.8,col:'#fff8d0'});
  c.restore();c.textBaseline='alphabetic'}
-function drawBaran(c){if(!B||!B.baran)return;const rice=inside().find(i=>i.f.half);if(!rice)return;c.save();c.translate(B.sx,B.sy);c.scale(S*B.sc,S*B.sc);const x=rice.x<0?-1:1,h=B.def.h/2-14;
+function drawBaran(c){if(!B||!B.baran)return;const rice=inside().find(i=>i.f.half&&!i.f.full);if(!rice)return;c.save();c.translate(B.sx,B.sy);c.scale(S*B.sc,S*B.sc);const x=rice.x<0?-1:1,h=B.def.h/2-14;
  c.fillStyle='#3f9a3c';c.strokeStyle='#2a6a28';c.lineWidth=1.2;c.beginPath();c.moveTo(x,-h);for(let y=-h;y<=h;y+=12){c.lineTo(x+(rice.x<0?7:-7),y+6);c.lineTo(x,y+12)}c.lineTo(x-(rice.x<0?2:-2),h);c.lineTo(x-(rice.x<0?2:-2),-h);c.closePath();c.fill();c.stroke();c.restore()}
 function drawItem(c,it,lifted){c.save();c.globalAlpha=it.alpha;c.translate(it.sx,it.sy);const wob=it.wob?Math.sin(it.wob*30)*.12*it.wob:0;c.rotate(it.sr+wob);
  const b=it.bounce;c.scale(S*it.sc*(b?1+.1*Math.sin((1-b)*18)*b:1),S*it.sc*(b?1-.1*Math.sin((1-b)*18)*b:1));
