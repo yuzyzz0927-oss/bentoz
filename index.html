@@ -653,7 +653,7 @@ function drawTray(c){const x0=L.gx,y0=L.iY,w=L.gw,h=L.iH+L.sab;
  // shelf planks
  for(let r=0;r<2;r++){const cl=L.cells[r*5];const py=cl.y+cl.h-4;c.fillStyle='#6b5644';c.fillRect(x0,py,w,6);c.fillStyle='#836b55';c.fillRect(x0,py,w,1.5)}
  L.cells.forEach((cl,i)=>{const f=fs[i];if(!f)return;const bb=(binBump[i]||0);if(bb){c.save();const cx=cl.x+cl.w/2,cy=cl.y+cl.h/2,k=1+.12*Math.sin(bb*Math.PI);c.translate(cx,cy);c.scale(k,k);c.translate(-cx,-cy)}const bx=cl.x+3,by=cl.y+2,bw=cl.w-6,bh=cl.h-18;drawBin(c,f,bx,by,bw,bh);const n=isStocked(f)?stockOf(f):-1;if(n!==0)drawBinFood(c,f,bx,by,bw,bh);
-  if(n>=0){c.font=`800 11px ${FONT}`;c.textAlign='right';c.textBaseline='top';const tt=n?'残り'+n:'売り切れ';const w2=c.measureText(tt).width+8;c.fillStyle=n?'#2b2f2d':'#a0473c';c.fillRect(bx+bw-w2,by+2,w2,15);c.fillStyle='#efe8d5';c.fillText(tt,bx+bw-4,by+3.5);c.textBaseline='alphabetic'}
+  if(n>0){c.font=`800 11px ${FONT}`;c.textAlign='right';c.textBaseline='top';const tt='残り'+n;const w2=c.measureText(tt).width+8;c.fillStyle='#2b2f2d';c.fillRect(bx+bw-w2,by+2,w2,15);c.fillStyle='#efe8d5';c.fillText(tt,bx+bw-4,by+3.5);c.textBaseline='alphabetic'}
   const fz=f.name.length>5?9.5:10.5;c.font=`800 ${fz}px ${FONT}`;const lw=Math.min(bw,c.measureText(f.name).width+8);c.save();c.translate(cl.x+cl.w/2,cl.y+cl.h-10);c.rotate(-.02);c.fillStyle='#e6dcc0';c.fillRect(-lw/2,-7,lw,13);c.fillStyle=INK;c.textAlign='center';c.textBaseline='middle';c.fillText(f.name,0,0);c.restore();if(bb)c.restore()});
  c.textBaseline='alphabetic'}
 
