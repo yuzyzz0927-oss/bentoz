@@ -10,10 +10,18 @@ YUZUHIKA GAMES のスマホ向けお弁当詰めゲーム（試作版）。
 - 箱の外にドラッグすると取り出せる
 - 右のふた（必要なら包み・箸）をドラッグ → お弁当を受け渡しカウンターまでドラッグ → お代をタップ
 
+## 仕込み（第1段階）
+- カウンター右のレバーで「仕込み ⇄ 営業」を切り替え（シャッターが閉まり、作業台がひっくり返って厨房になる）
+- 炊飯釜・まな板・揚げ鍋をタップすると、ゾンビの手が食材箱から食材を運んで調理する
+- 手がその設備にいる間だけ調理が進む。ほかをタップすると中断、戻れば続きから
+- できたらもう一度タップ → 手が「できたもの」棚へ運ぶ → 営業で使える在庫になる
+- 在庫制は ご飯（白ご飯）・唐揚げ・カット野菜 の3品だけ。売り切れは詰められない。注文が満たせなくても渡せて、満足度と代金が下がる
+- 調理時間・完成数は `index.html` の `COOK` で調整
+
 ## ファイル
 - `index.html` … ゲーム本体（HTML/CSS/JSのみ、外部素材なし。効果音はWeb Audioで合成）
 - `intro.mp4` … 起動時のYUZUHIKA GAMESロゴ（ならべびよりと同じ）
 - データは `index.html` の `FOODS` / `BOXES` / `ZOMBIES`（注文は `ZOMBIES[].orders`）
-- 画像の差し替え: `ASSETS`（outside / table / storage）に背景画像、`ZOMBIES[].img = {idle, happy, hmm}` にゾンビ画像、`FOODS[].binImg` に食材の容器画像を入れるとそれで描画
+- 画像の差し替え: `ASSETS`（outside / table / storage / kitchen）に背景画像、`ZOMBIES[].img = {idle, happy, hmm}` にゾンビ画像、`FOODS[].binImg` に食材の容器画像を入れるとそれで描画
 - 食材画像の差し替え: `FOODS` の各食材に `img:'images/karaage.png'` のように書くとその画像で描画（当たり判定は `poly` のまま）
 - 売上・接客数・音のオンオフは端末の localStorage（`zombieBento.v1`）に保存
