@@ -108,7 +108,7 @@ FOODS.forEach((f,i)=>{let p=f.shape();const tail=f.id==='ebi'?SHRIMP_TAIL.slice(
 const BOXES=[
  {id:'square',name:'四角',rice:'half',kind:'rrect',w:300,h:266,r:28,rim:'#c48a52',rim2:'#9e6a38',in:'#f6e7cc',lid:'#c9563f',lid2:'#a8402c'},
  {id:'round',name:'丸',rice:'half',kind:'circle',w:282,h:282,rim:'#d8574b',rim2:'#b23e34',in:'#fdf0e2',lid:'#3f8f86',lid2:'#2c6f67'},
- {id:'tawara',name:'俵',rice:'nori',kind:'rrect',w:324,h:232,r:78,rim:'#ece9e1',rim2:'#c7c2b6',in:'#fbfaf6',lid:'#dfe5e4',lid2:'#b8c3c2'},
+ {id:'tawara',name:'俵',rice:'nori',kind:'rrect',w:324,h:232,r:34,rim:'#ece9e1',rim2:'#c7c2b6',in:'#fbfaf6',lid:'#dfe5e4',lid2:'#b8c3c2'},
  {id:'oval',name:'小判',rice:'nori',kind:'ellipse',w:312,h:236,rim:'#86b9a9',rim2:'#5f9585',in:'#eef5ef',lid:'#e3a33a',lid2:'#c08424'},
 ];
 const ACTIVE_BOX=['tawara']; // いま使うお弁当箱（俵形＝角の丸い四角、のり弁盛り）。容器を増やすときは BOXES に足してここに id を入れる
@@ -406,6 +406,7 @@ cv.addEventListener('pointerdown',e=>{e.preventDefault();au();const p=ptr(e);
  if(save.phase==='night'&&mode==='prep'){phoneTap(p);return}
  if(inRect(p,leverRect())){toggleMode();return}
  if(L.vat&&L.vat.tabsH)for(let i=0;i<save.vat.tiers.length;i++)if(inRect(p,tierTab(i))){save.vat.cur=i;persist();sfx('tap');return}
+ if(L.vat&&L.vat.tabsH&&!(save.phase==='night'&&mode==='prep')&&inRect(p,tidyBtn())){vatTidy();return}
  {const pc=inVat(p)&&hitPiece(p);if(pc){press={kind:'vat',pc,x:p.x,y:p.y,id:e.pointerId,touch:p.touch};return}}
  {const pb=pileBounds();if(pb&&inRect(p,pb)){collectPile();return}}
  if(mode==='prep'){{const s=save.phase!=='night'&&stnDone(p);if(s){press={kind:'stn',s,x:p.x,y:p.y,id:e.pointerId,touch:p.touch};return}}
@@ -586,11 +587,22 @@ function coinBounds(){const cs=cust.coins;if(!cs.length)return null;let x0=1e9,x
    ASSETS に画像パスを入れると、その部分を画像で描画する（空なら手描き）
    ゾンビ: ZOMBIES[].img = {idle:'', happy:'', hmm:''}
    食材: FOODS[].img / 食材の容器: FOODS[].binImg                        */
-const ASSETS={frame:'assets/shop_window.png',outside:'assets/street_background.png',tray:'assets/food_tray.png',kitchenPrep:'assets/kitchen_prep.png',table:'',storage:'',kitchen:''};
+const ASSETS={frame:'assets/shop_window.png',outside:'assets/street_background.png',tray:'assets/food_tray.png',kitchenPrep:'assets/kitchen_prep.png',table:'assets/worktop.png',box:'assets/bento_box.png',lid:'assets/bento_lid.png',wrap:'assets/wrap.png',chop:'assets/chopsticks.png',storage:'',kitchen:''};
 /* 窓枠素材の寸法（素材画像のピクセル）: 開口部 x ox0..ox1 / y oy0..bot, 上段(ひさし) 0..top, 下段(カウンター) bot..h */
 const FRAME={w:887,h:444,top:104,bot:343,ox0:78,ox1:807,oy0:30};
 /* 銀バット素材の9分割（素材ピクセル）: 左上の縁 l,t / 右下の縁 r,b。内側（床）に敷き詰めマスを置く */
 const TRAY={w:1086,h:362,l:130,t:108,r:126,b:130};
+/* 弁当箱・ふた素材の9分割（素材ピクセル）。箱は開口部（料理が入る所）が l,t〜w-r,h-b */
+const BOXIMG={w:525,h:286,l:40,t:16,r:37,b:82,k:.5},LIDIMG={w:513,h:254,l:60,t:50,r:60,b:70};
+/* generic 9-slice: corners/rims at scale k, middle stretched */
+function draw9(c,im,T,x,y,w,h,k){const q=im.naturalWidth/T.w,l=T.l*k,t=T.t*k,r=T.r*k,b=T.b*k,cw=w-l-r,ch=h-t-b,sw=T.w-T.l-T.r,sh=T.h-T.t-T.b;c.save();c.imageSmoothingEnabled=false;
+ const d=(sx,sy,a,bb,dx,dy,dw,dh)=>{if(dw>0&&dh>0)c.drawImage(im,sx*q,sy*q,a*q,bb*q,dx,dy,dw,dh)};
+ d(0,0,T.l,T.t,x,y,l,t);d(T.l,0,sw,T.t,x+l,y,cw,t);d(T.w-T.r,0,T.r,T.t,x+w-r,y,r,t);
+ d(0,T.t,T.l,sh,x,y+t,l,ch);d(T.l,T.t,sw,sh,x+l,y+t,cw,ch);d(T.w-T.r,T.t,T.r,sh,x+w-r,y+t,r,ch);
+ d(0,T.h-T.b,T.l,T.b,x,y+h-b,l,b);d(T.l,T.h-T.b,sw,T.b,x+l,y+h-b,cw,b);d(T.w-T.r,T.h-T.b,T.r,T.b,x+w-r,y+h-b,r,b);c.restore()}
+function boxImgRect(def){const T=BOXIMG,k=def.w/(T.w-T.l-T.r)*T.k;return{x:-def.w/2-T.l*k,y:-def.h/2-T.t*k,w:def.w+(T.l+T.r)*k,h:def.h+(T.t+T.b)*k,k}}
+function slotLabel(c,t,x,y){c.font=`800 10.5px ${FONT}`;c.textAlign='center';c.textBaseline='alphabetic';const w=c.measureText(t).width+10;c.fillStyle='rgba(236,224,198,.92)';c.fillRect(x-w/2,y-11,w,15);c.strokeStyle='rgba(42,38,38,.7)';c.lineWidth=1;c.strokeRect(x-w/2+.5,y-10.5,w-1,14);c.fillStyle='#2f2a26';c.fillText(t,x,y)}
+function drawImgFit(c,im,cx,cy,w,h){const k=Math.min(w/im.naturalWidth,h/im.naturalHeight);c.save();c.imageSmoothingEnabled=false;c.drawImage(im,cx-im.naturalWidth*k/2,cy-im.naturalHeight*k/2,im.naturalWidth*k,im.naturalHeight*k);c.restore()}
 /* 仕込みキッチン素材: シャッター部分 sx0..sx1, sy0..sy1 */
 const KIT={w:768,h:512,sx0:35,sx1:728,sy0:62,sy1:200};
 const IMG={};
@@ -757,7 +769,8 @@ function drawFeatures(c,z,hy,hr){c.strokeStyle=INK;c.lineWidth=2;
 let tableCache=null,tableKey='';
 function drawTable(c){const key=[L.gx,L.wY,L.gw,L.wH,DPR].join();if(key!==tableKey){tableKey=key;tableCache=document.createElement('canvas');tableCache.width=Math.ceil(L.gw*DPR);tableCache.height=Math.ceil(L.wH*DPR);const w=tableCache.getContext('2d');w.scale(DPR,DPR);
   const W=L.gw,H=L.wH,lip=L.lip,ins=12;w.fillStyle='#363e3b';w.fillRect(0,0,W,H);
-  if(ok(IMG.table))w.drawImage(IMG.table,0,0,W,H);else{
+  if(ok(IMG.table)){const im=IMG.table,k=H/im.naturalHeight,dw=im.naturalWidth*k;w.imageSmoothingEnabled=false;w.drawImage(im,(W-dw)/2,0,dw,H);w.imageSmoothingEnabled=true;w.fillStyle='rgba(20,14,10,.14)';w.fillRect(0,0,W,H);
+   for(const sx of[4,W-L.colW-4]){const y0=L.railH+2,h=H-L.lip-L.railH-8;w.fillStyle='rgba(38,30,26,.42)';w.beginPath();rr(w,sx,y0,L.colW,h,6);w.fill();w.strokeStyle='rgba(20,14,10,.8)';w.lineWidth=1.5;w.stroke();w.strokeStyle='rgba(240,215,180,.25)';w.lineWidth=1;w.beginPath();rr(w,sx+2,y0+2,L.colW-4,h-4,5);w.stroke()}}else{
    w.fillStyle='#a8afac';w.beginPath();w.moveTo(ins,0);w.lineTo(W-ins,0);w.lineTo(W,H-lip);w.lineTo(0,H-lip);w.closePath();w.fill();
    const r=rng(5);for(let i=0;i<70;i++){const y=r()*(H-lip),x=r()*W;w.fillStyle=r()<.5?'rgba(255,255,255,.08)':'rgba(60,70,66,.07)';w.fillRect(x,y,20+r()*90,1)}
    w.fillStyle='rgba(30,35,33,.28)';w.fillRect(0,0,W,7);
@@ -766,23 +779,27 @@ function drawTable(c){const key=[L.gx,L.wY,L.gw,L.wH,DPR].join();if(key!==tableK
    w.fillStyle='#727a77';w.fillRect(0,H-lip,W,lip);w.fillStyle='#c2c8c5';w.fillRect(0,H-lip,W,2);w.fillStyle='#4f5654';w.fillRect(0,H-2,W,2)}}
  c.drawImage(tableCache,L.gx,L.wY,L.gw,L.wH)}
 function drawBoxBody(c,def,sc,bounce){const k=S*sc*(1+.03*Math.sin((1-bounce)*16)*bounce);c.scale(k,k);
+ if(ok(IMG.box)){const r=boxImgRect(def);c.save();c.fillStyle='rgba(35,40,38,.28)';c.fillRect(r.x+5,r.y+9,r.w,r.h);c.restore();draw9(c,IMG.box,BOXIMG,r.x,r.y,r.w,r.h,r.k);return k}
  c.save();c.translate(4,7);boxPath(c,def,12);c.fillStyle='rgba(35,40,38,.28)';c.fill();c.restore();
  boxPath(c,def,12);c.fillStyle=def.rim;c.fill();c.strokeStyle=INK;c.lineWidth=2/k;c.stroke();
  boxPath(c,def,0);c.fillStyle=def.in;c.fill();c.strokeStyle=def.rim2;c.lineWidth=3;c.stroke();
  c.save();boxPath(c,def,0);c.clip();c.fillStyle='rgba(90,60,30,.08)';c.translate(0,-8);boxPath(c,def,0);c.restore();return k}
-function drawLidShape(c,def,wrapped,chop){boxPath(c,def,12);c.fillStyle=def.lid;c.fill();c.strokeStyle=INK;c.lineWidth=2.5;c.stroke();boxPath(c,def,3);c.strokeStyle=def.lid2;c.lineWidth=3;c.stroke();
+function drawLidShape(c,def,wrapped,chop){if(ok(IMG.lid)){const r=boxImgRect(def);
+  if(wrapped&&ok(IMG.wrap))drawImgFit(c,IMG.wrap,0,r.y+r.h/2,r.w*1.08,r.h*1.12);else{draw9(c,IMG.lid,LIDIMG,r.x,r.y,r.w,r.h,r.k*.9);}
+  if(chop&&ok(IMG.chop)){drawImgFit(c,IMG.chop,r.w*.3,r.y+r.h*.5,r.w*.36,r.h*.95)}
+  return}boxPath(c,def,12);c.fillStyle=def.lid;c.fill();c.strokeStyle=INK;c.lineWidth=2.5;c.stroke();boxPath(c,def,3);c.strokeStyle=def.lid2;c.lineWidth=3;c.stroke();
  c.fillStyle='#e9dfc8';c.beginPath();c.arc(0,0,34,0,TAU);c.fill();c.strokeStyle=INK;c.lineWidth=2;c.stroke();c.fillStyle='#94b384';c.beginPath();c.arc(0,2,24,0,TAU);c.fill();c.fillStyle=INK;c.beginPath();c.arc(-8,0,4,0,TAU);c.arc(9,1,3,0,TAU);c.fill();c.strokeStyle=INK;c.lineWidth=2;c.beginPath();c.arc(0,9,6,.2,Math.PI-.2);c.stroke();
  if(wrapped){c.save();boxPath(c,def,12);c.clip();c.fillStyle='#e6dcc5';c.fillRect(-58,-200,116,400);c.fillStyle='#b8574b';c.fillRect(-58,-200,5,400);c.fillRect(53,-200,5,400);c.fillStyle='#6b5a86';c.font=`800 20px ${FONT}`;c.textAlign='center';c.save();c.rotate(-Math.PI/2);c.fillText('ゾンビ弁当',0,7);c.restore();c.restore()}
  if(chop){c.save();c.rotate(-.5);c.fillStyle='#d9c9a6';c.strokeStyle=INK;c.lineWidth=1.5;c.beginPath();rr(c,-110,-12,220,24,3);c.fill();c.stroke();c.fillStyle='#b8574b';c.fillRect(-30,-12,60,24);c.restore()}}
-function drawWrapIcon(c){c.fillStyle='#e6dcc5';c.strokeStyle=INK;c.lineWidth=1.5;c.beginPath();c.moveTo(-14,-16);c.lineTo(10,-16);c.lineTo(14,-12);c.lineTo(14,14);c.lineTo(-14,14);c.closePath();c.fill();c.stroke();c.fillStyle='#b8574b';c.fillRect(-14,-16,3,30);c.fillStyle='#6b5a86';c.fillRect(-4,-6,10,10)}
-function drawChopIcon(c){c.save();c.rotate(-.6);c.fillStyle='#d9c9a6';c.strokeStyle=INK;c.lineWidth=1.5;c.beginPath();rr(c,-22,-5,44,10,2);c.fill();c.stroke();c.fillStyle='#b8574b';c.fillRect(-6,-5,12,10);c.restore()}
+function drawWrapIcon(c){if(ok(IMG.wrap)){drawImgFit(c,IMG.wrap,0,0,40,34);return}c.fillStyle='#e6dcc5';c.strokeStyle=INK;c.lineWidth=1.5;c.beginPath();c.moveTo(-14,-16);c.lineTo(10,-16);c.lineTo(14,-12);c.lineTo(14,14);c.lineTo(-14,14);c.closePath();c.fill();c.stroke();c.fillStyle='#b8574b';c.fillRect(-14,-16,3,30);c.fillStyle='#6b5a86';c.fillRect(-4,-6,10,10)}
+function drawChopIcon(c){if(ok(IMG.chop)){drawImgFit(c,IMG.chop,0,0,40,40);return}c.save();c.rotate(-.6);c.fillStyle='#d9c9a6';c.strokeStyle=INK;c.lineWidth=1.5;c.beginPath();rr(c,-22,-5,44,10,2);c.fill();c.stroke();c.fillStyle='#b8574b';c.fillRect(-6,-5,12,10);c.restore()}
 function drawWork(c){drawTable(c);
  // left station: stacked empty containers
  for(const id of ACTIVE_BOX){const s=L.slots[id],def=BOX[id],taken=B&&B.def===def&&!B.handed;const pulse=!B&&cust&&cust.state!=='walkin'?1+.05*Math.sin(T*5):1;
-  for(let j=taken?0:1;j>=0;j--){c.save();c.translate(s.x,s.y-8-j*3);c.scale(L.mini*pulse,L.mini*pulse);boxPath(c,def,12);c.fillStyle=def.rim;c.fill();c.strokeStyle=INK;c.lineWidth=2/L.mini;c.stroke();boxPath(c,def,0);c.fillStyle=def.in;c.fill();c.restore()}
-  c.font=`800 10.5px ${FONT}`;c.textAlign='center';c.fillStyle='#2f3634';c.fillText(def.name,s.x,s.y+s.h/2-6)}
+  for(let j=taken?0:1;j>=0;j--){c.save();c.translate(s.x,s.y-8-j*3);c.scale(L.mini*pulse,L.mini*pulse);if(ok(IMG.box)){const r=boxImgRect(def);draw9(c,IMG.box,BOXIMG,r.x,r.y,r.w,r.h,r.k);c.restore();continue}boxPath(c,def,12);c.fillStyle=def.rim;c.fill();c.strokeStyle=INK;c.lineWidth=2/L.mini;c.stroke();boxPath(c,def,0);c.fillStyle=def.in;c.fill();c.restore()}
+  slotLabel(c,def.name,s.x,s.y+s.h/2-6)}
  // right station
- for(const[id,nm]of[['lid','ふた'],['wrap','包み'],['chop','箸']]){const s=L.slots[id];c.font=`800 10.5px ${FONT}`;c.textAlign='center';c.fillStyle='#2f3634';c.fillText(nm,s.x,s.y+s.h/2-6)}
+ for(const[id,nm]of[['lid','ふた'],['wrap','包み'],['chop','箸']]){const s=L.slots[id];slotLabel(c,nm,s.x,s.y+s.h/2-6)}
  if(lid.st==='tool'){const s=L.slots.lid;c.save();c.translate(lid.sx||s.x,(lid.sy||s.y)-8);const sc=lid.sc||L.mini;c.scale(sc,sc);drawLidShape(c,B?B.def:BOXES[0],false,false);c.restore()}
  if(wrap.st==='tool'){const s=L.slots.wrap;c.save();c.translate(wrap.sx||s.x,(wrap.sy||s.y)-8);c.scale(L.colW/58,L.colW/58);drawWrapIcon(c);c.restore()}
  if(chop.st==='tool'){const s=L.slots.chop;c.save();c.translate(chop.sx||s.x,(chop.sy||s.y)-8);c.scale(L.colW/62,L.colW/62);drawChopIcon(c);c.restore()}
@@ -864,7 +881,21 @@ function vatInit(){if(!save.vat||!save.vat.tiers){save.vat={lv:1,cur:0,tiers:[[]
 const vatTier=()=>save.vat.tiers[save.vat.cur];
 function vatGrid(tier,ign){const g=[];for(let y=0;y<VAT_ROWS;y++)g.push(new Array(VAT_COLS).fill(null));for(const pc of tier){if(pc===ign)continue;const[w,h]=pdim(pc);for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(g[pc.y+j])g[pc.y+j][pc.x+i]=pc}return g}
 function vatFits(tier,id,x,y,r,ign,g){const[w0,h0]=vsz(id),[w,h]=r?[h0,w0]:[w0,h0];if(x<0||y<0||x+w>VAT_COLS||y+h>VAT_ROWS)return false;if(x<VAT_SPLIT&&x+w>VAT_SPLIT)return false;g=g||vatGrid(tier,ign);for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(g[y+j][x+i])return false;return true}
-function vatFind(tier,id,g){g=g||vatGrid(tier);const[w,h]=vsz(id);const rs=w===h?[0]:[0,1];for(let x=0;x<VAT_COLS;x++)for(let y=0;y<VAT_ROWS;y++)for(const r of rs)if(vatFits(tier,id,x,y,r,null,g))return{x,y,r};return null}
+/* 置き場所えらび：同じ料理のとなり（まず真下、次に右）に寄せて、向きもそろえる。新しい種類は空いている列の一番上から */
+function vatFind(tier,id,g){g=g||vatGrid(tier);const[w0,h0]=vsz(id);const rs=w0===h0?[0]:[0,1];const same=tier.filter(pc=>pc.f===id);
+ const rot=same.length?(same.filter(pc=>pc.r).length*2>same.length?1:0):0;let best=null,bs=1e9;
+ for(let x=0;x<VAT_COLS;x++)for(let y=0;y<VAT_ROWS;y++)for(const r of rs){if(!vatFits(tier,id,x,y,r,null,g))continue;const[w,h]=r?[h0,w0]:[w0,h0];let sc;
+  if(same.length){let d=1e9,col=false;for(const pc of same){const[pw,ph]=pdim(pc);const dx=Math.max(0,pc.x-(x+w),x-(pc.x+pw)),dy=Math.max(0,pc.y-(y+h),y-(pc.y+ph));d=Math.min(d,dx+dy);if(pc.x===x&&dx===0)col=true}
+   sc=d*1000+(r!==rot?5000:0)+(col?0:60)+x*8+y}
+  else{let top=true;for(let k=0;k<y;k++)for(let i=0;i<w;i++)if(g[k][x+i])top=false;sc=(r?400:0)+(y===0?0:top?100:300)+x*8+y}
+  if(sc<bs){bs=sc;best={x,y,r}}}
+ return best}
+/* せいとん：全部の段の料理を種類ごとに並べ直す */
+function vatTidy(){const all=[];for(const t of save.vat.tiers)all.push(...t.splice(0));const order=[...new Set(all.map(pc=>pc.f))].sort((a,b)=>{const[aw,ah]=vsz(a),[bw,bh]=vsz(b);return bw*bh-aw*ah});
+ const groups=order.map(id=>all.filter(pc=>pc.f===id));let ti=0;const left=[];
+ for(const gp of groups)for(const pc of gp){let put=false;for(let k=0;k<save.vat.tiers.length&&!put;k++){const t=save.vat.tiers[(ti+k)%save.vat.tiers.length],sp=vatFind(t,pc.f);if(sp){t.push({...pc,x:sp.x,y:sp.y,r:sp.r,bump:1});put=true}}if(!put)left.push(pc)}
+ for(const pc of left)save.vat.tiers[save.vat.tiers.length-1].push(pc);persist();sfx('store')}
+function tidyBtn(){const V=L.vat;return{x:V.x+V.w-78,y:V.y-V.tabsH+2,w:72,h:Math.max(20,V.tabsH-2)}}
 const STACK={nori:30}; // 重ねて置ける食材（1マス分に何枚まで）
 function vatAdd(id,n,fx){if(STACK[id]){let left=n;for(const t of save.vat.tiers)for(const pc of t){if(pc.f!==id||left<=0)continue;const add=Math.min(left,STACK[id]-(pc.n||1));if(add>0){pc.n=(pc.n||1)+add;left-=add;pc.bump=1}}
   while(left>0){const ti=save.vat.cur,t=save.vat.tiers[ti],sp=vatFind(t,id);if(!sp)break;const k=Math.min(left,STACK[id]);t.push({f:id,x:sp.x,y:sp.y,r:sp.r,n:k,bump:1});left-=k}persist();return n-left}
@@ -915,7 +946,7 @@ function buildPanBg(V,seed){const q=3,w=Math.ceil(V.w/q),h=Math.ceil(V.h/q);cons
 function drawVat(c){if(!L.vat)vatLayout();const V=L.vat;if(!L.vatBg&&!V.kb)buildVatBg();
 
  if(V.kb){if(!hasTray()){vatLayout();return drawVat(c)}drawTrayImg(c,V)}else{if(hasTray()){vatLayout();return drawVat(c)}c.fillStyle='rgba(0,0,0,.28)';for(const pn of V.pans)c.fillRect(pn.x+3,pn.y+5,pn.w,pn.h);c.imageSmoothingEnabled=false;V.pans.forEach((pn,k)=>c.drawImage(L.vatBg[k],pn.x,pn.y,pn.w,pn.h));c.imageSmoothingEnabled=true}
- if(V.tabsH){save.vat.tiers.forEach((t,i)=>{const b=tierTab(i),on=i===save.vat.cur;c.fillStyle=on?'#cfd5d6':'#5d6466';c.fillRect(b.x,b.y,b.w,b.h);c.fillStyle=on?INK:'#cfd5d6';c.font=`800 11px ${FONT}`;c.textAlign='center';c.textBaseline='middle';c.fillText(`${i+1}段目・${t.length}`,b.x+b.w/2,b.y+b.h/2+1)});c.textBaseline='alphabetic'}
+ if(V.tabsH){save.vat.tiers.forEach((t,i)=>{const b=tierTab(i),on=i===save.vat.cur;c.fillStyle=on?'#cfd5d6':'#5d6466';c.fillRect(b.x,b.y,b.w,b.h);c.fillStyle=on?INK:'#cfd5d6';c.font=`800 11px ${FONT}`;c.textAlign='center';c.textBaseline='middle';c.fillText(`${i+1}段目・${t.length}`,b.x+b.w/2,b.y+b.h/2+1)});{const b=tidyBtn();c.fillStyle='#8a6a3e';c.fillRect(b.x,b.y,b.w,b.h);c.strokeStyle=INK;c.lineWidth=1.2;c.strokeRect(b.x+.6,b.y+.6,b.w-1.2,b.h-1.2);c.fillStyle='#f3ead2';c.font=`800 11px ${FONT}`;c.textAlign='center';c.textBaseline='middle';c.fillText('せいとん',b.x+b.w/2,b.y+b.h/2+1)}c.textBaseline='alphabetic'}
  const dragging=drag&&drag.kind==='item'&&drag.it.piece;
  if(dragging){c.save();c.globalAlpha=.16;c.strokeStyle='#ffffff';c.lineWidth=1;for(let i=0;i<=VAT_COLS;i++){if(i===0||i===VAT_SPLIT||i===VAT_COLS)continue;const x=colX(i)+.5;c.beginPath();c.moveTo(x,V.gy);c.lineTo(x,V.gy+V.gh);c.stroke()}for(const[a,b]of[[0,VAT_SPLIT],[VAT_SPLIT,VAT_COLS]])for(let j=1;j<VAT_ROWS;j++){c.beginPath();c.moveTo(colX(a),V.gy+j*V.cs+.5);c.lineTo(colX(b-1)+V.cs,V.gy+j*V.cs+.5);c.stroke()}c.restore()}
  for(const pc of vatTier()){const rc=pieceRect(pc),f=FOOD[pc.f];c.save();if(pc.bump){const k=1+.18*Math.sin(pc.bump*Math.PI);c.translate(rc.x+rc.w/2,rc.y+rc.h/2);c.scale(k,k);c.translate(-rc.x-rc.w/2,-rc.y-rc.h/2)}
