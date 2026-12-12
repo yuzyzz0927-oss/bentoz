@@ -92,7 +92,7 @@ const LAYER={kyabetsu:'under',ume:'top'}; // under=肉の下に敷く / top=ご�
 FOODS.forEach(f=>f.layer=LAYER[f.id]||'');
 const FOOD={};
 // 実物のお弁当っぽいサイズ感（箱300≒17cm）。見た目の絵はそのまま拡大、当たり判定も一緒に大きくなる
-const SIZE={rice:1.25,onigiri:1.25,chahan:1.2,karaage:1.45,ebi:1.2,hamburg:1.6,sake:1.15,saba:1.15,wiener:1.2,meatball:1.5,tonkatsu:1.3,tamago:1.3,koi:1.15,kyabetsu:1.25,broccoli:1.25,tomato:1.3,potesara:1.2,kinpira:1.2,edamame:1.2,horenso:1.2,cutveg:1.25,takuan:1.15,ume:1.4};
+const SIZE={rice:1.25,onigiri:1.25,chahan:1.2,karaage:1.45,ebi:1.2,hamburg:1.45,sake:1.15,saba:1.15,wiener:1.2,meatball:1.5,tonkatsu:1.3,tamago:1.3,koi:1.05,kyabetsu:1.25,broccoli:1.15,tomato:1.3,potesara:1.2,kinpira:1.2,edamame:1.2,horenso:1.2,cutveg:1.25,takuan:1.15,ume:1.4};
 FOODS.forEach((f,i)=>{let p=f.shape();const tail=f.id==='ebi'?SHRIMP_TAIL.slice():null;const c=centroid(p);p=p.map(([x,y])=>[x-c.x,y-c.y]);if(tail){f.tail0=[tail[0]-c.x,tail[1]-c.y]}
  const k=f.k=SIZE[f.id]||1;f.poly0=p;{let a=1e9,b=1e9,d=-1e9,e=-1e9;for(const[x,y]of p){a=Math.min(a,x);b=Math.min(b,y);d=Math.max(d,x);e=Math.max(e,y)}f.bb0={x0:a,y0:b,w:d-a,h:e-b}}
  p=p.map(([x,y])=>[x*k,y*k]);if(tail)f.tail=[f.tail0[0]*k,f.tail0[1]*k];
@@ -106,6 +106,7 @@ const BOXES=[
  {id:'round',name:'丸',kind:'circle',w:282,h:282,rim:'#d8574b',rim2:'#b23e34',in:'#fdf0e2',lid:'#3f8f86',lid2:'#2c6f67'},
  {id:'oval',name:'小判',kind:'ellipse',w:312,h:236,rim:'#86b9a9',rim2:'#5f9585',in:'#eef5ef',lid:'#e3a33a',lid2:'#c08424'},
 ];
+const ACTIVE_BOX=['oval']; // いま使うお弁当箱（とりあえず小判形だけ）
 const BOX={};BOXES.forEach(b=>{BOX[b.id]=b;b.area=b.kind==='rrect'?b.w*b.h-(4-Math.PI)*b.r*b.r:Math.PI*b.w/2*b.h/2});
 /* ご飯（白ご飯・チャーハン）は1回でお弁当箱の半分を埋める。箱ごとに半分の形を作る */
 const HALF_IDS=['rice','chahan'],HALF={};
@@ -229,7 +230,7 @@ function layout(){const cs=getComputedStyle(saEl),sa={t:parseFloat(cs.paddingTop
  S=Math.min((GW-2*L.colW-14)/334,(L.wH-L.railH-L.lip-8)/302);
  L.bx=L.gx+GW/2;L.by=L.wY+L.railH+(L.wH-L.railH-L.lip)/2+2;
  const st0=L.wY+L.railH+4,sh=(L.wH-L.railH-L.lip-10)/3;L.slots={};
- ['square','round','oval'].forEach((id,i)=>L.slots[id]={x:L.gx+4+L.colW/2,y:st0+sh*(i+.5),w:L.colW,h:sh});
+ ['square','round','oval'].forEach((id,i)=>L.slots[id]={x:L.gx+4+L.colW/2,y:ACTIVE_BOX.includes(id)?st0+sh*(ACTIVE_BOX.indexOf(id)+.5):-999,w:L.colW,h:sh});
  ['lid','wrap','chop'].forEach((id,i)=>L.slots[id]={x:L.gx+GW-4-L.colW/2,y:st0+sh*(i+.5),w:L.colW,h:sh});
  L.mini=(L.colW-12)/334;
  L.cells=[];L.tabs=[];if(typeof vatLayout==='function'&&save.vat)vatLayout();
@@ -275,6 +276,7 @@ const DECO={
  ume(c,f,r){c.strokeStyle='rgba(110,10,25,.55)';c.lineWidth=1;for(let i=0;i<4;i++){c.beginPath();c.arc((r()-.5)*8,(r()-.5)*8,4+r()*4,r()*6,r()*6+1.5);c.stroke()}c.fillStyle='rgba(255,255,255,.55)';c.beginPath();c.ellipse(-3,-4,2.6,1.6,-.6,0,TAU);c.fill()},
 };
 function paintFood(c,f){
+ if(f.vs){c.save();c.scale(f.vs[0],f.vs[1]);paintFood(c,f.orig);c.restore();return}
  if(f.imgEl&&f.imgEl.complete&&f.imgEl.naturalWidth){c.drawImage(f.imgEl,f.bb.x0,f.bb.y0,f.bb.w,f.bb.h);return}
  if(f.k&&f.k!==1&&!f._base){c.save();c.scale(f.k,f.k);paintFood(c,Object.assign({},f,{poly:f.poly0,bb:f.bb0,tail:f.tail0,k:1,_base:true,lw:1.6/f.k}));c.restore();return}
  const r=rng(f.seed);path(c,f.poly);c.fillStyle=f.base;c.fill();
@@ -282,8 +284,16 @@ function paintFood(c,f){
  c.fillStyle='rgba(255,255,255,.16)';c.beginPath();c.ellipse(f.bb.x0+f.bb.w*.36,f.bb.y0+f.bb.h*.3,f.bb.w*.24,f.bb.h*.16,-.3,0,TAU);c.fill();
  c.fillStyle='rgba(60,35,15,.13)';c.beginPath();c.ellipse(0,f.bb.y0+f.bb.h*1.02,f.bb.w*.62,f.bb.h*.32,0,0,TAU);c.fill();c.restore();
  path(c,f.poly);c.lineWidth=f.lw||1.6;c.strokeStyle=f.edge;c.lineJoin='round';c.stroke()}
-function allFoods(){const a=FOODS.slice();for(const id in HALF)for(const k in HALF[id])a.push(HALF[id][k]);return a}
-function buildSprites(){const pad=6;for(const f of allFoods()){const k=S*DPR*1.12,w=Math.ceil((f.bb.w+pad*2)*k),h=Math.ceil((f.bb.h+pad*2)*k);const c2=document.createElement('canvas');c2.width=w;c2.height=h;const c=c2.getContext('2d');c.scale(k,k);c.translate(-f.bb.x0+pad,-f.bb.y0+pad);paintFood(c,f);f.spr=c2;f.so=[f.bb.x0-pad,f.bb.y0-pad,f.bb.w+pad*2,f.bb.h+pad*2]}}
+function allFoods(){const a=FOODS.slice();for(const id in HALF)for(const k in HALF[id])a.push(HALF[id][k]);for(const k in MORPHV)a.push(MORPHV[k]);return a}
+/* すき間に合わせて形が変わる料理（ブロッコリー・たくあん・キャベツなど）：つぶれた・小さくなった版を作る */
+const MORPH={broccoli:1,takuan:1,kyabetsu:1,potesara:1,kinpira:1,horenso:1,cutveg:1},MORPHV={};
+const MORPH_STEPS=[[1,1],[.85,.85],[1,.72],[.72,1],[.72,.72],[.85,.55],[.55,.85],[.58,.58],[.45,.45]];
+function morphOf(base,sx,sy){if(sx===1&&sy===1)return base;const key=base.id+':'+sx+':'+sy;if(MORPHV[key])return MORPHV[key];const v=Object.create(base);v.orig=base;v.vs=[sx,sy];
+ const sc=([x,y])=>[x*sx,y*sy];v.poly=base.poly.map(sc);v.cpoly=base.cpoly.map(sc);v.wpoly=base.wpoly.map(sc);v.area=base.area*sx*sy;
+ let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9,rad=0;for(const[x,y]of v.poly){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);rad=Math.max(rad,Math.hypot(x,y))}v.bb={x0,y0,w:x1-x0,h:y1-y0};v.rad=rad;
+ MORPHV[key]=v;buildSprite(v);return v}
+function buildSprite(f){const pad=6,k=S*DPR*1.12,w=Math.ceil((f.bb.w+pad*2)*k),h=Math.ceil((f.bb.h+pad*2)*k);const c2=document.createElement('canvas');c2.width=w;c2.height=h;const c=c2.getContext('2d');c.scale(k,k);c.translate(-f.bb.x0+pad,-f.bb.y0+pad);paintFood(c,f);f.spr=c2;f.so=[f.bb.x0-pad,f.bb.y0-pad,f.bb.w+pad*2,f.bb.h+pad*2]}
+function buildSprites(){for(const f of allFoods())buildSprite(f)}
 function drawSprite(c,f){c.drawImage(f.spr,f.so[0],f.so[1],f.so[2],f.so[3])}
 
 /* ---------- geometry ---------- */
@@ -300,14 +310,19 @@ const lid={st:'tool',sx:0,sy:0,sc:0},wrap={st:'tool',sx:0,sy:0,sc:0},chop={st:'t
 let tab='main',cust=null,lastZ=null,toasts=[],parts=[],floats=[],T=0,hintPulse=0;
 const inside=()=>items.filter(i=>i.st==='box');
 function wp(it){return it.wp||(it.wp=xform(it.f.cpoly,it.x,it.y,it.rot))}
-function valid(f,x,y,rot,ign){if(!B)return false;const w=xform(f.wpoly,x,y,rot);for(const p of w)if(!inBox(B.def,p[0],p[1],1))return false;const cp=xform(f.cpoly,x,y,rot);
- for(const it of items){if(it===ign||it.st!=='box')continue;if((it.f.layer||'')!==(f.layer||''))continue;const d=Math.hypot(it.x-x,it.y-y);if(d>it.f.rad*.95+f.rad*.95)continue;if(overlap(cp,wp(it)))return false}return true}
+const isMain=f=>!f.layer&&!f.half&&(f.tags.includes('meat')||f.tags.includes('fish'));
+function valid(f,x,y,rot,ign){if(!B)return false;const w=xform(f.wpoly,x,y,rot);for(const p of w)if(!inBox(B.def,p[0],p[1],1))return false;const cp=xform(f.cpoly,x,y,rot);let mp=null;const fm=isMain(f);
+ for(const it of items){if(it===ign||it.st!=='box')continue;if((it.f.layer||'')!==(f.layer||''))continue;const d=Math.hypot(it.x-x,it.y-y);if(d>it.f.rad*.95+f.rad*.95)continue;
+  if(fm&&isMain(it.f)){ // 肉・魚どうしは少し重ねて盛れる
+   mp=mp||xform(f.cpoly.map(([a,b])=>[a*.62,b*.62]),x,y,rot);if(overlap(mp,xform(it.f.cpoly.map(([a,b])=>[a*.62,b*.62]),it.x,it.y,it.rot)))return false;continue}
+  if(overlap(cp,wp(it)))return false}return true}
 function snapSearch(f,x,y,rot,ign,R=26){for(let rad=3;rad<=R;rad+=3){const n=Math.max(8,Math.round(rad*1.2));let best=null;for(let i=0;i<n;i++){const a=i/n*TAU,px=x+Math.cos(a)*rad,py=y+Math.sin(a)*rad;if(valid(f,px,py,rot,ign)){best=[px,py];break}}if(best)return best}return null}
 const DIRS=[...Array(8)].map((_,i)=>[Math.cos(i/8*TAU),Math.sin(i/8*TAU)]);
 function magnet(f,x,y,rot,ign){let best=null;for(const[dx,dy]of DIRS){for(let d=1.5;d<=9;d+=1.5){if(!valid(f,x+dx*d,y+dy*d,rot,ign)){if(d>1.5&&(!best||d<best.d))best={d,dx,dy};break}}}if(best){const m=best.d-1.5;return[x+best.dx*m,y+best.dy*m]}return[x,y]}
 function snugCount(f,x,y,rot,ign){let n=0;for(const[dx,dy]of DIRS)if(!valid(f,x+dx*5,y+dy*5,rot,ign))n++;return n}
 // タップで詰めるときの置き場所：肉・魚はおかずスペースの真ん中、たくあんはご飯のそば、野菜はすき間
-function smartPlace(f){if(!B)return null;const b=B.def,rice=inside().find(i=>i.f.half);const side=rice?(rice.x<0?1:-1):0;
+function smartPlace(f){if(!MORPH[f.id])return smartPlace1(f);for(const[sx,sy]of MORPH_STEPS){const v=morphOf(f,sx,sy),p=smartPlace1(v);if(p){p.f=v;return p}}return null}
+function smartPlace1(f){if(!B)return null;const b=B.def,rice=inside().find(i=>i.f.half);const side=rice?(rice.x<0?1:-1):0;
  if(f.layer==='under'){const meat=inside().filter(i=>!i.f.layer&&(i.f.tags.includes('meat')||i.f.tags.includes('fish')));const tgts=meat.length?meat.map(m=>[m.x+(m.x>0?-1:1)*m.f.rad*.75,m.y+m.f.rad*.55]):[[side*b.w/4,0]];let best=null;
   for(const T of tgts)for(let y=-b.h/2;y<=b.h/2;y+=6)for(let x=-b.w/2;x<=b.w/2;x+=6){if(!inBox(b,x,y,4))continue;for(const r of[0,Math.PI/2,Math.PI/4]){if(!valid(f,x,y,r,null))continue;if(rice&&overlap(xform(f.cpoly,x,y,r),wp(rice)))continue;const d=Math.hypot(x-T[0],y-T[1]);if(!best||d<best.d)best={d,p:[x,y,r]}}}return best&&best.p}
  if(f.layer==='top'){if(!rice)return null;const tops=inside().filter(i=>i.f.layer==='top').length;const cx=rice.x,cy=rice.y-20+tops*26;return valid(f,cx,cy,0,null)?[cx,cy,0]:null}
@@ -322,7 +337,7 @@ function tapToBox(food,from){const base=FOOD[food];if(!B||B.closed)return false;
  if(hf){let s=null;const o=inside().find(o=>o.f.orig===base&&(o.mori||0)<2);if(!o)for(const sp of halfSpots(hf))if(valid(hf,sp[0],sp[1],sp[2],null)){s=sp;break}
   if(!s){if(!o)return false;moriUp(o);return true}
   const it={f:hf,x:s[0],y:s[1],rot:s[2],sx:from.x,sy:from.y,sr:s[2],sc:.4,st:'box',bounce:0,glow:0,wob:0,alpha:1};items.push(it);sfx('lift');setTimeout(()=>{it.bounce=1;sfx(it.f.snd);sparkle(it)},200);return true}
- const s=smartPlace(base);if(!s)return false;const it={f:base,x:s[0],y:s[1],rot:s[2],sx:from.x,sy:from.y,sr:s[2],sc:.4,st:'box',bounce:0,glow:0,wob:0,alpha:1};items.push(it);sfx('lift');
+ const s=smartPlace(base);if(!s)return false;const it={f:s.f||base,x:s[0],y:s[1],rot:s[2],sx:from.x,sy:from.y,sr:s[2],sc:.4,st:'box',bounce:0,glow:0,wob:0,alpha:1};items.push(it);sfx('lift');
  setTimeout(()=>{it.bounce=1;sfx(it.f.snd);if(snugCount(base,it.x,it.y,it.rot,it)>=4){sfx('pokon');it.glow=1;sparkle(it)}},200);return true}
 function autoPlace(f){if(!B)return null;const b=B.def,rots=[0,Math.PI/2,Math.PI/4,-Math.PI/4];for(let y=-b.h/2+f.rad*.3;y<=b.h/2;y+=9)for(let x=-b.w/2+f.rad*.3;x<=b.w/2;x+=9){if(!inBox(b,x,y,6))continue;for(const r of rots)if(valid(f,x,y,r,null))return[x,y,r]}return null}
 function boxC(){return[B.sx,B.sy]}
@@ -385,7 +400,7 @@ cv.addEventListener('pointerdown',e=>{e.preventDefault();au();const p=ptr(e);
  if(cust&&cust.state==='pay'&&cust.coins.length){const cb=coinBounds();if(cb&&inRect(p,cb)){collectCoins();return}}
  if(B&&B.closed&&!B.handed&&onBox(p.x,p.y)){press={kind:'box',x:p.x,y:p.y,id:e.pointerId,touch:p.touch};return}
  const it=hitItem(p.x,p.y);if(it){press={kind:'item',it,x:p.x,y:p.y,id:e.pointerId,touch:p.touch};return}
- for(const id of['square','round','oval'])if(inSlot(p,L.slots[id])){press={kind:'boxsel',bid:id,x:p.x,y:p.y,id:e.pointerId};return}
+ for(const id of ACTIVE_BOX)if(inSlot(p,L.slots[id])){press={kind:'boxsel',bid:id,x:p.x,y:p.y,id:e.pointerId};return}
  if(lid.st==='tool'&&inSlot(p,L.slots.lid)){press={kind:'lid',x:p.x,y:p.y,id:e.pointerId,touch:p.touch};return}
  if(wrap.st==='tool'&&inSlot(p,L.slots.wrap)){press={kind:'wrap',x:p.x,y:p.y,id:e.pointerId,touch:p.touch};return}
  if(chop.st==='tool'&&inSlot(p,L.slots.chop)){press={kind:'chop',x:p.x,y:p.y,id:e.pointerId,touch:p.touch};return}
@@ -482,7 +497,7 @@ function selectBox(id){const def=BOX[id];if(B&&B.closed){toast('ふたを開け�
  if(!B){const s=L.slots[id];B={def,sx:s.x,sy:s.y,sc:.15,closed:false,wrapped:false,carry:false,handed:false,bounce:0};sfx('posu');return}
  if(B.def===def)return;const its=inside();const old=B.def;B.def=def;const sv=its.map(it=>[it.f,it.x,it.y]);its.forEach(it=>{if(it.f.half){const nf=HALF[it.f.orig.id][def.id];it.x=Math.abs(it.rot)>1?-nf.home:nf.home;it.y=0;it.f=nf}});if(its.every(it=>{it.wp=null;return valid(it.f,it.x,it.y,it.rot,it)})){B.bounce=1;sfx('posu');its.forEach(it=>it.wp=null);return}
  B.def=old;its.forEach((it,i)=>{it.f=sv[i][0];it.x=sv[i][1];it.y=sv[i][2];it.wp=null});toast('中身が入りきらないよ');sfx('ng')}
-const LIKEN={irodori:'いろどり',meat:'お肉たっぷり',gissiri:'ぎっしり',shikiri:'きちんと仕切り',red:'赤いもの'};
+const LIKEN={irodori:'いろどり',meat:'お肉',gissiri:'ぎっしり',shikiri:'仕切り',red:'赤いもの'};
 function beauty(){const its=inside(),fs=its.map(i=>i.f),cols=new Set(fs.flatMap(f=>f.col.map(c=>c==='orange'?'brown':c)));
  const irodori=['red','green','yellow','brown'].every(c=>cols.has(c)),fill=fillRatio(),gissiri=fill>=.78,suka=its.length>0&&fill<.45,
  shikiri=fs.some(f=>f.id==='takuan')||!!(B&&B.baran),topping=its.some(i=>i.furi)||fs.some(f=>f.layer==='top'),
@@ -531,6 +546,7 @@ function update(dt){T+=dt;hintPulse=Math.max(0,hintPulse-dt);
  if(save.phase==='day'&&!tr&&!fade&&!K.so){save.openSec=(save.openSec||0)+dt}
  if(save.phase==='day'&&mode==='sale'&&!tr&&!drag&&!K.so&&outOfFood()&&(!cust||cust.state==='walkin'||cust.state==='wait'||cust.state==='hmm')){K.so=soLayout();sfx('ng')}
  if(save.phase==='day'&&mode==='sale'&&!tr&&!cust&&!K.so)newCustomer();
+ if(mode==='sale'&&!tr&&!B&&cust&&cust.state==='wait')selectBox(ACTIVE_BOX[0]);
  // customer (waits behind the shutter while prepping)
  if(cust&&mode==='sale'&&!tr){const c=cust;c.t+=dt;const tx=custTarget();
   if(c.state==='walkin'){c.x+=Math.min(140*dt,tx-c.x);c.stepT+=dt;if(c.stepT>.33){c.stepT=0;sfx('step')}if(tx-c.x<1){c.state='wait';c.t=0;sfx('voice',c.z.voice)}}
@@ -711,7 +727,7 @@ function drawWrapIcon(c){c.fillStyle='#e6dcc5';c.strokeStyle=INK;c.lineWidth=1.5
 function drawChopIcon(c){c.save();c.rotate(-.6);c.fillStyle='#d9c9a6';c.strokeStyle=INK;c.lineWidth=1.5;c.beginPath();rr(c,-22,-5,44,10,2);c.fill();c.stroke();c.fillStyle='#b8574b';c.fillRect(-6,-5,12,10);c.restore()}
 function drawWork(c){drawTable(c);
  // left station: stacked empty containers
- for(const id of['square','round','oval']){const s=L.slots[id],def=BOX[id],taken=B&&B.def===def&&!B.handed;const pulse=!B&&cust&&cust.state!=='walkin'?1+.05*Math.sin(T*5):1;
+ for(const id of ACTIVE_BOX){const s=L.slots[id],def=BOX[id],taken=B&&B.def===def&&!B.handed;const pulse=!B&&cust&&cust.state!=='walkin'?1+.05*Math.sin(T*5):1;
   for(let j=taken?0:1;j>=0;j--){c.save();c.translate(s.x,s.y-8-j*3);c.scale(L.mini*pulse,L.mini*pulse);boxPath(c,def,12);c.fillStyle=def.rim;c.fill();c.strokeStyle=INK;c.lineWidth=2/L.mini;c.stroke();boxPath(c,def,0);c.fillStyle=def.in;c.fill();c.restore()}
   c.font=`800 10.5px ${FONT}`;c.textAlign='center';c.fillStyle='#2f3634';c.fillText(def.name,s.x,s.y+s.h/2-6)}
  // right station
@@ -753,7 +769,7 @@ function drawItem(c,it,lifted){c.save();c.globalAlpha=it.alpha;c.translate(it.sx
   c.beginPath();c.ellipse(cx,cy+oy,rx,ry,0,0,TAU);c.strokeStyle='rgba(185,165,125,.7)';c.lineWidth=1.4;c.stroke();c.restore()}}
  if(it.glow>0){path(c,it.f.poly);c.strokeStyle=`rgba(255,250,215,${it.glow*.9})`;c.lineWidth=4/(S*it.sc);c.stroke()}
  c.restore()}
-function drawHint(c){let t='';if(!cust||cust.state==='walkin')t='お客さんが来るよ…';else if(cust.state==='happy'||cust.state==='pay')t='カウンターのお代をタップしてうけとろう';else if(cust.state==='leave')t='ありがとうございました！';else if(!B)t='左の容器をタップして、お弁当箱を出そう';else if(!B.closed&&!inside().length)t='食材をドラッグで詰めよう（タップで回転）';else if(!B.closed){const done=evalOrder(cust.order).every(r=>r.ok);t=done?'注文クリア！ 右のふたをのせよう':'伝票をみながら詰めよう'}else if(B.closed&&!B.handed)t=(cust.order.c.some(c=>c.k==='wrap')&&!B.wrapped?'包みをのせて、':'')+'お弁当をカウンターまでドラッグ！';
+function drawHint(c){let t='';if(!cust||cust.state==='walkin')t='お客さんが来るよ…';else if(cust.state==='happy'||cust.state==='pay')t='カウンターのお代をタップしてうけとろう';else if(cust.state==='leave')t='ありがとうございました！';else if(!B)t='左の容器をタップして、お弁当箱を出そう';else if(!B.closed&&!inside().length)t='下のバットの料理をタップして詰めよう';else if(!B.closed){const done=evalOrder(cust.order).every(r=>r.ok);t=done?'注文クリア！ 右のふたをのせよう':'伝票をみながら詰めよう'}else if(B.closed&&!B.handed)t=(cust.order.c.some(c=>c.k==='wrap')&&!B.wrapped?'包みをのせて、':'')+'お弁当をカウンターまでドラッグ！';
  if(!t)return;c.font=`800 10.5px ${FONT}`;c.textAlign='center';c.textBaseline='middle';c.fillStyle=hintPulse>0?'#fff3c8':'#e3e8e5';c.fillText(t,L.gx+L.gw/2,L.wY+L.wH-L.lip/2);c.textBaseline='alphabetic'}
 
 /* ---------- drawing: ingredient storage ---------- */
@@ -907,7 +923,7 @@ const foodOpen=id=>(UNLOCK[id]||1)<=curDay();
 const recOpen=rc=>foodOpen(rc.food);
 const rawOpen=r=>r.direct?foodOpen(r.direct):RECIPES.some(rc=>rc.raw===r.id&&recOpen(rc));
 const openRaws=()=>RAW.filter(rawOpen);
-function condOpen(c){const op=FOODS.filter(f=>foodOpen(f.id));if(c.k==='id')return foodOpen(c.id);if(c.k==='tag'||c.k==='avoid')return op.some(f=>f.tags.includes(c.tag));if(c.k==='color')return op.filter(f=>f.col.includes(c.col)).length>=2;if(c.k==='colors')return new Set(op.flatMap(f=>f.col)).size>=c.n;if(c.k==='kinds')return op.length>=c.n+2;return true}
+function condOpen(c){if(c.k==='box')return ACTIVE_BOX.includes(c.box);const op=FOODS.filter(f=>foodOpen(f.id));if(c.k==='id')return foodOpen(c.id);if(c.k==='tag'||c.k==='avoid')return op.some(f=>f.tags.includes(c.tag));if(c.k==='color')return op.filter(f=>f.col.includes(c.col)).length>=2;if(c.k==='colors')return new Set(op.flatMap(f=>f.col)).size>=c.n;if(c.k==='kinds')return op.length>=c.n+2;return true}
 function newMenu(d){return FOODS.filter(f=>(UNLOCK[f.id]||1)===d).map(f=>f.name)}
 const COOK=[
  {id:'board',name:'まな板'},
