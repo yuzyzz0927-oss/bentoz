@@ -22,9 +22,10 @@ YUZUHIKA GAMES のスマホ向けお弁当詰めゲーム（試作版）。
 - 材料・レシピ（設備・秒数・完成数）・値段は `index.html` の `RAW` / `RECIPES` / `DAY_CUST` で調整
 
 ## ファイル
-- `index.html` … ゲーム本体（HTML/CSS/JSのみ、外部素材なし。効果音はWeb Audioで合成）
+- `index.html` … ゲーム本体（HTML/CSS/JS。効果音はWeb Audioで合成）
+- `assets/` … ドット素材（透過PNG。拡大はニアレストネイバーで描画）
 - `intro.mp4` … 起動時のYUZUHIKA GAMESロゴ（ならべびよりと同じ）
 - データは `index.html` の `FOODS` / `BOXES` / `ZOMBIES`（注文は `ZOMBIES[].orders`）
-- 画像の差し替え: `ASSETS`（outside / table / storage / kitchen）に背景画像、`ZOMBIES[].img = {idle, happy, hmm}` にゾンビ画像、`FOODS[].binImg` に食材の容器画像を入れるとそれで描画
+- 画像の差し替え: `ASSETS` にパーツごとの画像パスを入れるとその部分を画像で描画（空なら手描きのまま）。いま入っているのは `frame`（販売窓の枠 `assets/window_frame.png`。ひさし・柱・カウンターの3段に分けて伸縮、寸法は `FRAME`）。ほかに outside / table / storage / kitchen、`ZOMBIES[].img = {idle, happy, hmm}` にゾンビ画像、`FOODS[].binImg` に食材の容器画像を入れるとそれで描画
 - 食材画像の差し替え: `FOODS` の各食材に `img:'images/karaage.png'` のように書くとその画像で描画（当たり判定は `poly` のまま）
 - 売上・接客数・音のオンオフは端末の localStorage（`zombieBento.v1`）に保存

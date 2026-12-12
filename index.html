@@ -586,18 +586,29 @@ function coinBounds(){const cs=cust.coins;if(!cs.length)return null;let x0=1e9,x
    ASSETS に画像パスを入れると、その部分を画像で描画する（空なら手描き）
    ゾンビ: ZOMBIES[].img = {idle:'', happy:'', hmm:''}
    食材: FOODS[].img / 食材の容器: FOODS[].binImg                        */
-const ASSETS={outside:'',table:'',storage:'',kitchen:''};
+const ASSETS={frame:'assets/window_frame.png',outside:'',table:'',storage:'',kitchen:''};
+/* 窓枠素材の寸法（素材画像のピクセル）: 開口部 x ox0..ox1 / y oy0..bot, 上段(ひさし) 0..top, 下段(カウンター) bot..h */
+const FRAME={w:887,h:444,top:100,bot:353,ox0:79,ox1:806,oy0:30};
 const IMG={};
 function loadImg(src){const im=new Image();im.src=src;return im}
 for(const k in ASSETS)if(ASSETS[k])IMG[k]=loadImg(ASSETS[k]);
 for(const z of ZOMBIES)if(z.img){z.imgs={};for(const k in z.img)if(z.img[k])z.imgs[k]=loadImg(z.img[k])}
 for(const f of FOODS)if(f.binImg)f.binEl=loadImg(f.binImg);
 const ok=im=>im&&im.complete&&im.naturalWidth;
-function drawAsset(c,k,x,y,w,h){if(ok(IMG[k])){c.drawImage(IMG[k],x,y,w,h);return true}return false}
+function drawAsset(c,k,x,y,w,h){if(ok(IMG[k])){c.save();c.imageSmoothingEnabled=false;c.drawImage(IMG[k],x,y,w,h);c.restore();return true}return false}
+const hasFrame=()=>ok(IMG.frame);
+/* window opening (scene area). with the frame asset it follows the frame's opening */
+function winRect(){if(hasFrame()){const k=L.gw/FRAME.w;return{x0:L.gx+FRAME.ox0*k,x1:L.gx+FRAME.ox1*k,y0:L.tY+FRAME.oy0*k,y1:L.cY}}return{x0:L.gx+16,x1:L.gx+L.gw-16,y0:L.tY+12,y1:L.cY}}
+/* frame drawn in 3 slices: awning (uniform), pillars (stretched to the window), counter ledge (fills the counter) */
+function drawFrame(c){const im=IMG.frame,F=FRAME,sx=im.naturalWidth/F.w,k=L.gw/F.w,x=L.gx,w=L.gw,y0=L.tY,yt=y0+F.top*k,yb=L.kY,ye=L.kY+L.kH;
+ c.save();c.imageSmoothingEnabled=false;
+ c.drawImage(im,0,0,im.naturalWidth,F.top*sx,x,y0,w,yt-y0);
+ c.drawImage(im,0,F.top*sx,im.naturalWidth,(F.bot-F.top)*sx,x,yt,w,yb-yt);
+ c.drawImage(im,0,F.bot*sx,im.naturalWidth,(F.h-F.bot)*sx,x,yb,w,ye-yb);c.restore()}
 const INK='#2a2626';
 
 /* ---------- drawing: window (outside + customer) ---------- */
-function drawTop(c){const x0=L.gx,w=L.gw,y0=L.tY,wx0=x0+16,wx1=x0+w-16,wy0=y0+12,wy1=L.cY,ww=wx1-wx0,wh=wy1-wy0;
+function drawTop(c){const x0=L.gx,w=L.gw,y0=L.tY,WR=winRect(),FR=hasFrame(),wx0=WR.x0,wx1=WR.x1,wy0=WR.y0,wy1=WR.y1,ww=wx1-wx0,wh=wy1-wy0;
  // truck interior wall (darker than outside)
  c.fillStyle='#454e4a';c.fillRect(x0,0,w,L.kY);
  c.fillStyle='#3c4441';for(let i=1;i<5;i++)c.fillRect(x0+w*i/5,0,2,L.kY);
@@ -614,13 +625,13 @@ function drawTop(c){const x0=L.gx,w=L.gw,y0=L.tY,wx0=x0+16,wx1=x0+w-16,wy0=y0+12
  }
  if(cust)drawZombie(c,cust,false);
  // awning edge seen from inside
- const n=Math.max(7,Math.round(ww/42)),sw=ww/n;for(let i=0;i<n;i++){c.fillStyle=i%2?'#ddd0b8':'#a9564b';c.beginPath();c.moveTo(wx0+i*sw,wy0);c.lineTo(wx0+(i+1)*sw,wy0);c.lineTo(wx0+(i+1)*sw,wy0+6);c.arc(wx0+(i+.5)*sw,wy0+6,sw/2,0,Math.PI);c.closePath();c.fill()}
+ if(!FR){const n=Math.max(7,Math.round(ww/42)),sw=ww/n;for(let i=0;i<n;i++){c.fillStyle=i%2?'#ddd0b8':'#a9564b';c.beginPath();c.moveTo(wx0+i*sw,wy0);c.lineTo(wx0+(i+1)*sw,wy0);c.lineTo(wx0+(i+1)*sw,wy0+6);c.arc(wx0+(i+.5)*sw,wy0+6,sw/2,0,Math.PI);c.closePath();c.fill()}}
  c.restore();
  drawShutter(c);
  // window thickness (reveal) + frame
- const d=8;c.fillStyle='#2f3634';c.beginPath();c.moveTo(wx0-d,wy0-d);c.lineTo(wx1+d,wy0-d);c.lineTo(wx1,wy0);c.lineTo(wx0,wy0);c.fill();
+ if(FR)drawFrame(c);else{const d=8;c.fillStyle='#2f3634';c.beginPath();c.moveTo(wx0-d,wy0-d);c.lineTo(wx1+d,wy0-d);c.lineTo(wx1,wy0);c.lineTo(wx0,wy0);c.fill();
  c.fillStyle='#363e3b';c.beginPath();c.moveTo(wx0-d,wy0-d);c.lineTo(wx0,wy0);c.lineTo(wx0,wy1);c.lineTo(wx0-d,wy1);c.fill();c.beginPath();c.moveTo(wx1+d,wy0-d);c.lineTo(wx1,wy0);c.lineTo(wx1,wy1);c.lineTo(wx1+d,wy1);c.fill();
- c.strokeStyle='#262c2a';c.lineWidth=2;c.strokeRect(wx0-d,wy0-d,ww+2*d,wh+d+2);
+ c.strokeStyle='#262c2a';c.lineWidth=2;c.strokeRect(wx0-d,wy0-d,ww+2*d,wh+d+2);}
  // sales plate + sound
  c.font=`800 12px ${FONT}`;const st=`${save.day?save.day+'日目 '+clockText():'開店前夜'}・¥${save.money.toLocaleString('ja-JP')}`,tw=c.measureText(st).width;c.fillStyle='#2b2f2d';c.fillRect(wx0+4,wy0+12,tw+16,22);c.strokeStyle='#6d7672';c.lineWidth=1;c.strokeRect(wx0+4.5,wy0+12.5,tw+15,21);c.fillStyle='#e9dfc8';c.textAlign='left';c.textBaseline='middle';c.fillText(st,wx0+12,wy0+23.5);
  const sp=L.sound;c.fillStyle='#2b2f2d';c.beginPath();c.arc(sp.x,sp.y,sp.r,0,TAU);c.fill();c.strokeStyle='#6d7672';c.stroke();c.fillStyle='#e9dfc8';c.beginPath();c.moveTo(sp.x-7,sp.y-3);c.lineTo(sp.x-3,sp.y-3);c.lineTo(sp.x+2,sp.y-7);c.lineTo(sp.x+2,sp.y+7);c.lineTo(sp.x-3,sp.y+3);c.lineTo(sp.x-7,sp.y+3);c.fill();c.strokeStyle='#e9dfc8';c.lineWidth=1.6;
@@ -632,9 +643,9 @@ function drawTop(c){const x0=L.gx,w=L.gw,y0=L.tY,wx0=x0+16,wx1=x0+w-16,wy0=y0+12
 function endBtn(){return{x:L.gx+10,y:L.kY+L.kH*.18,w:92,h:L.kH*.64}}
 function drawEndBtn(c){if(mode!=='prep'||tr||save.phase!=='day')return;const b=endBtn();c.fillStyle='rgba(0,0,0,.3)';c.beginPath();rr(c,b.x+2,b.y+3,b.w,b.h,8);c.fill();c.fillStyle='#b8574b';c.strokeStyle=INK;c.lineWidth=1.5;c.beginPath();rr(c,b.x,b.y,b.w,b.h,8);c.fill();c.stroke();c.fillStyle='#fff8e6';c.font=`800 12px ${FONT}`;c.textAlign='center';c.textBaseline='middle';c.fillText('営業終了',b.x+b.w/2,b.y+b.h/2+1);c.textBaseline='alphabetic'}
 function drawCounter(c){const x0=L.gx,w=L.gw,y=L.kY,h=L.kH;
- c.fillStyle='#9ca4a0';c.fillRect(x0,y,w,h);c.fillStyle='#b9c0bc';c.fillRect(x0,y,w,3);
+ if(!hasFrame()){c.fillStyle='#9ca4a0';c.fillRect(x0,y,w,h);c.fillStyle='#b9c0bc';c.fillRect(x0,y,w,3);
  c.fillStyle='rgba(255,255,255,.1)';for(let i=1;i<4;i++)c.fillRect(x0,y+h*i/4.5,w,1);
- c.fillStyle='#6c7470';c.fillRect(x0,y+h-7,w,7);c.fillStyle='#545b58';c.fillRect(x0,y+h-1.5,w,1.5);
+ c.fillStyle='#6c7470';c.fillRect(x0,y+h-7,w,7);c.fillStyle='#545b58';c.fillRect(x0,y+h-1.5,w,1.5);}
  drawLever(c);
  {const pb=pileBounds();if(pb){for(const co of pile){const k=L.zk;c.fillStyle='#8f6d1e';c.beginPath();c.ellipse(co.x,co.y+2,11*k,5.5*k,0,0,TAU);c.fill();c.fillStyle='#d9b24a';c.beginPath();c.ellipse(co.x,co.y,11*k,5.5*k,0,0,TAU);c.fill();c.strokeStyle='#8f6d1e';c.lineWidth=1;c.stroke()}
   c.font=`800 11px ${FONT}`;c.textAlign='center';c.textBaseline='middle';const tx=pb.x+pb.w/2,ty=L.kY-8;c.lineWidth=3;c.strokeStyle='rgba(255,255,255,.8)';const tt=`¥${save.pend.toLocaleString('ja-JP')} タップで回収`;c.strokeText(tt,tx,ty);c.fillStyle=`rgba(42,38,38,${.7+.3*Math.sin(T*5)})`;c.fillText(tt,tx,ty);c.textBaseline='alphabetic'}}
@@ -1097,7 +1108,7 @@ function drawPhone(c){const P=phoneLayout(),p=P.p;
  c.textBaseline='alphabetic'}
 
 /* ---- drawing: shutter (closed window, tools hang inside) ---- */
-function drawShutter(c){if(shut<=0)return;const wx0=L.gx+16,wx1=L.gx+L.gw-16,wy0=L.tY+12,wy1=L.cY,ww=wx1-wx0,wh=wy1-wy0,h=wh*shut;
+function drawShutter(c){if(shut<=0)return;const WR=winRect(),wx0=WR.x0,wx1=WR.x1,wy0=WR.y0,wy1=WR.y1,ww=wx1-wx0,wh=wy1-wy0,h=wh*shut;
  c.save();c.beginPath();c.rect(wx0,wy0,ww,wh);c.clip();c.translate(0,h-wh);
  for(let y=0;y<wh;y+=9){c.fillStyle=(y/9)%2?'#7a827d':'#6b736e';c.fillRect(wx0,wy0+y,ww,9);c.fillStyle='rgba(30,35,33,.35)';c.fillRect(wx0,wy0+y+8,ww,1)}
  const r=rng(3);for(let i=0;i<10;i++){c.fillStyle='rgba(120,80,50,.18)';c.beginPath();c.ellipse(wx0+r()*ww,wy0+r()*wh,4+r()*10,2+r()*4,0,0,TAU);c.fill()}
