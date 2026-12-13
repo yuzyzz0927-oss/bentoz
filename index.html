@@ -371,7 +371,7 @@ function valid(f,x,y,rot,ign,pool){if(!B)return false;const w=xform(f.wpoly,x,y,
  if(B.def.riceArt&&!f.half){ // 小判：ご飯の上には置けない／主菜（唐揚げ・ハンバーグ）には何も重ねられない／それ以外は自由に重ねてOK
   const km=g=>g.cat==='main'&&!g.half,fk=km(f);for(const it of pool||items){if(it===ign||it.st!=='box')continue;if(it.f.half){if(pip(toLocal(it,x,y),it.f.poly)||x<it.x+it.f.bb.x0+it.f.bb.w-f.bb.w*.5)return false;continue} // ご飯には少しはみ出してのせてOK（中心がご飯の上はだめ）
    const ik=km(it.f);if(!fk&&!ik&&!VSTRICT)continue;if(fk&&!ik&&!VSTRICT)continue;if(!fk&&f.layer==='under'&&!VSTRICT)continue; // 主菜はおかずの上に重ねてOK、レタス・バランは主菜の下に敷ける（主菜の上には置けない）if(Math.hypot(it.x-x,it.y-y)>it.f.rad*.95+f.rad*.95)continue;
-   if(fk&&ik){mp=mp||xform(f.cpoly.map(([a,b])=>[a*.52,b*.52]),x,y,rot);if(overlap(mp,xform(it.f.cpoly.map(([a,b])=>[a*.52,b*.52]),it.x,it.y,it.rot)))return false;continue}
+   if(fk&&ik){if((it.f.orig||it.f).id!==(f.orig||f).id){if(overlap(cp,wp(it)))return false;continue}mp=mp||xform(f.cpoly.map(([a,b])=>[a*.52,b*.52]),x,y,rot);if(overlap(mp,xform(it.f.cpoly.map(([a,b])=>[a*.52,b*.52]),it.x,it.y,it.rot)))return false;continue}
    if(overlap(cp,wp(it)))return false}return true}
  for(const it of pool||items){if(it===ign||it.st!=='box')continue;if((it.f.layer||'')!==(f.layer||''))continue;const d=Math.hypot(it.x-x,it.y-y);if(d>it.f.rad*.95+f.rad*.95)continue;
   if(fm&&isMain(it.f)){ // 肉・魚どうしは少し重ねて盛れる
@@ -400,7 +400,7 @@ function smartPlace1(f){if(!B)return null;const b=B.def,rice=inside().find(i=>i.
    営業中はお客さんの要望を見て、帯の3つからお弁当をえらぶ → 決まった順番でバットの料理をタップすると、登録どおりの位置に入る。
    save.menu[i]={name,its:[{id,x,y,r,half,sk}]}。タップ順は menuOrder（ご飯→主菜→副菜→下に敷く物、同じ料理は続けて） */
 const MENU_MAX=3;
-const menus=()=>save.menu||(save.menu=[]);
+const menus=()=>{if(!save.menu)save.menu=[];if(!save.menuFix){save.menuFix=1;save.menu=save.menu.map(m=>m&&m.its&&m.its.some(e=>e.half&&!e.rv)?null:m)}return save.menu}; // 小判箱より前の登録（ご飯の種類なし）は位置が合わないので消す
 const menuReady=()=>menus().filter(Boolean).length>=MENU_MAX;
 const boxMode=()=>mode==='sale'||!!K.edit;
 function menuName(its){const ids=[...new Set(its.map(i=>i.id))],mains=ids.filter(id=>FOOD[id].cat==='main');return(mains.length?mains.map(id=>FOOD[id].name).join(''):(ids.filter(id=>id!=='rice').map(id=>FOOD[id].name)[0]||'ごはん'))+'弁当'}
@@ -627,7 +627,7 @@ function tapAction(pr){
  if(pr.kind==='vat'&&pr.pc.f==='nori'){const pc=pr.pc;if(mode==='sale'&&B&&!B.closed){const rice=inside().find(i=>i.f.full&&!i.nori);if(!rice){toast(inside().some(i=>i.f.full)?'のりはもうのってるよ':'先にご飯を入れてね');sfx('ng');pc.wob=1;return}rice.nori=true;rice.bounce=.6;sfx('kasa');pc.n=(pc.n||1)-1;if(pc.n<=0)vatRemove(pc);persist();floats.push({t:'のり！',x:B.sx,y:B.sy-20,life:1});return}vatRotate(pc);return}
  if(pr.kind==='vat'){if(mode==='sale'&&B&&!B.closed&&!B.carry){const pc=pr.pc,rc=pieceRect(pc);vatRemove(pc);if(tapToBox(pc.f,{x:rc.x+rc.w/2,y:rc.y+rc.h/2}))return;vatTier().push(pc);persist();pc.wob=1;sfx('ng');if(B&&B.msg){toast(B.msg);hintPulse=1;return}{const hasR=inside().some(i=>i.f.half&&i.f.orig===FOOD[pc.f]);toast(hasR?'ご飯はもう特盛りだよ':'すき間がないみたい…小さいおかずならまだ入るかも')}return}
   vatRotate(pr.pc);return}
- if(pr.kind==='stn'){const s=pr.s;if(s.state==='burnt'){s.state='empty';s.rec=null;s.prog=0;s.over=0;s.left=0;saveCook();sfx('poi');floats.push({t:'ポイ…',x:s.r.x+s.r.w*.45,y:s.r.y+s.r.h*.3,life:1});return}const food=recOf(s).food,n=s.left,got=vatAdd(food,n);if(!got){toast('バットがいっぱい！並べかえてすき間をつくろう');sfx('ng');return}s.left-=got;if(s.left<=0){s.state='empty';s.rec=null;s.prog=0;s.over=0}saveCook();sfx('store');floats.push({t:`${FOOD[food].name} ×${got} → バット`,x:s.r.x+s.r.w*.45,y:s.r.y+s.r.h*.2,life:1.3});if(s.left>0)toast('バットに入りきらなかった分は鍋に残ってるよ');return}
+ if(pr.kind==='stn'){const s=pr.s;if(s.state==='burnt'){s.state='empty';s.rec=null;s.prog=0;s.over=0;s.left=0;saveCook();sfx('poi');floats.push({t:'ポイ…',x:s.r.x+s.r.w*.45,y:s.r.y+s.r.h*.3,life:1});return}const food=recOf(s).food,n=s.left;if(!hand.queue.some(q=>q.act==='takeDone'&&q.id===s.id)){const idle=!hand.queue.length;hand.work=false;hand.queue.push({to:s.id,act:'takeDone',id:s.id},{to:'bin:'+food,act:'deposit',id:s.id,food});if(idle)startStep();sfx('tap')}return;{const got=vatAdd(food,n);if(!got){toast('バットがいっぱい！並べかえてすき間をつくろう');sfx('ng');return}s.left-=got;if(s.left<=0){s.state='empty';s.rec=null;s.prog=0;s.over=0}saveCook();sfx('store');floats.push({t:`${FOOD[food].name} ×${got} → バット`,x:s.r.x+s.r.w*.45,y:s.r.y+s.r.h*.2,life:1.3});if(s.left>0)toast('バットに入りきらなかった分は鍋に残ってるよ');return}}
  if(pr.kind==='item'&&pr.it.f.rv){const it=pr.it;if(K.edit){it.mori=((it.mori||0)+1)%3;setRice(it,riceVar(it.f.rv,it.mori+1));it.bounce=.8;sfx(it.mori?'fuwa':'pofu');if(it.mori)floats.push({t:it.mori>1?'特盛り！':'大盛り！',x:it.sx,y:it.sy-20,life:1})}return} // 登録中：ご飯をタップで 普通→大盛り→特盛り
  if(pr.kind==='item'&&pr.it.f.half){const it=pr.it;it.furi=!it.furi;it.bounce=.6;sfx('kasa');if(it.furi)floats.push({t:'ふりかけ！',x:it.sx,y:it.sy-20,life:1});return}
  if(pr.kind==='item'){const it=pr.it;it.manual=true;for(let k=1;k<=4;k++){const r=it.rot+k*Math.PI/2;if(valid(it.f,it.x,it.y,r,it)){it.rot=r;it.wp=null;it.bounce=.6;sfx('rot');return}const s=snapSearch(it.f,it.x,it.y,r,it,14);if(s){it.rot=r;it.x=s[0];it.y=s[1];it.wp=null;it.bounce=.6;sfx('rot');return}}it.wob=1;sfx('ng');toast('ここでは回せないみたい');return}
@@ -860,7 +860,7 @@ function edLayout(){const x=L.gx+10,w=L.gw-20,y=L.iY+6,h=L.iH-12,bh=42,fs=FOODS.
 function drawEdPanel(c){const E=edLayout();c.save();c.fillStyle='#2a1f17';c.fillRect(L.gx,L.iY,L.gw,VH-L.iY);c.fillStyle='#efe3c8';c.font=`800 12px ${FONT}`;c.textAlign='left';c.textBaseline='top';c.fillText(`お弁当 ${'①②③'[K.edit.slot]} を登録中 ― 料理をタップで追加`,E.x+4,E.y+4);
  for(const cl of E.cells){c.fillStyle='#e9dcc0';c.beginPath();rr(c,cl.x,cl.y,cl.w,cl.h,8);c.fill();c.strokeStyle='#1d1510';c.lineWidth=2;c.stroke();drawFoodIn(c,cl.rv?riceVar(cl.rv,1):cl.f,{x:cl.x+4,y:cl.y+2,w:cl.w-8,h:cl.h-18},false,.82);c.fillStyle='#3a2a1e';c.font=`800 10px ${FONT}`;c.textAlign='center';c.textBaseline='bottom';c.fillText(cl.rv?RICE_NAME[cl.rv]+'ごはん':cl.f.name,cl.x+cl.w/2,cl.y+cl.h-3)}
  for(const b of E.btn){c.fillStyle=b.col;c.beginPath();rr(c,b.x,b.y,b.w,b.h,10);c.fill();c.strokeStyle='#1d1510';c.lineWidth=2;c.stroke();c.fillStyle='#fff8e6';c.font=`800 14px ${FONT}`;c.textAlign='center';c.textBaseline='middle';c.fillText(b.t,b.x+b.w/2,b.y+b.h/2)}c.restore()}
-function edDown(p,e){if(p.y>=L.xY&&p.y<L.xY+L.xH){for(const b of menuBtns())if(inRect(p,b)&&b.i!==K.edit.slot){closeEditor(false);openEditor(b.i);return}return}
+function edDown(p,e){if(p.y>=L.xY&&p.y<L.xY+L.xH){for(const b of menuBtns())if(inRect(p,b)&&b.i!==K.edit.slot){const its=inside();if(its.some(i=>i.f.half)&&its.filter(i=>i.f.cat!=='deco'&&!i.f.half).length)closeEditor(true);else closeEditor(false);openEditor(b.i);return}return} // 別のお弁当に切りかえるときは、盛ってあれば自動で登録
  const E=edLayout();for(const b of E.btn)if(inRect(p,b)){sfx('tap');if(b.id==='save')closeEditor(true);else if(b.id==='back')closeEditor(false);else{items=[];B.bounce=.5}return}
  for(const cl of E.cells)if(inRect(p,cl)){if(cl.rv)K.riceSel=cl.rv;if(!tapToBox(cl.f.id,{x:cl.x+cl.w/2,y:cl.y+cl.h/2})){toast('もう入らないみたい');sfx('ng')}return}
  const it=hitItem(p.x,p.y);if(it){press={kind:'item',it,x:p.x,y:p.y,id:e.pointerId,touch:p.touch};return}}
@@ -1289,12 +1289,24 @@ const K={picker:null};
 const hand={x:0,y:0,tx:0,ty:0,at:null,work:false,carry:null,queue:[],next:null,wait:0,walk:0,face:1};
 const clockText=()=>{if(save.phase==='morning')return'朝 5:00';if(save.phase==='night')return'夜';const m=Math.floor((save.openSec||0)/HOUR_SEC*60);return`昼 ${11+Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`};
 
-function kitchenLayout(){const x=L.gx+8,y=L.wY+8,w=L.gw-16,h=L.wH-L.lip-14;
- K.raw={x,y,w:w*.5-4,h:h*.4};COOKBY.board.r={x:x+w*.5+4,y,w:w*.5-4,h:h*.4};
- const sw=(w-16)/3;['kama','pan','fry'].forEach((id,i)=>COOKBY[id].r={x:x+i*(sw+8),y:y+h*.45,w:sw,h:h*.55});
- K.home={x:L.gx+L.gw/2,y:y+h*.42};K.picker=null;
+/* ---------- 仕込み＝ミニ工場 ----------
+   左：食材置き場（木箱）→ 右手が運んで投入口へ → ベルトコンベアで機械へ → 機械が自動で調理 → できたら右手がバットへ運ぶ。
+   機械は強化できる：Lv1 スピードUP / Lv2 出口コンベア（できた物が自動でバットへ） / Lv3 自動投入アーム（食材を自動で流す） */
+const FAC_LANES=['kama','fry','pan','board'],FAC_UP=[{n:'スピードUP',cost:600},{n:'出口コンベア',cost:1200},{n:'自動投入アーム',cost:2400}],BELT_MAX=4;
+function fac(){const f=save.fac||(save.fac={});f.lv=f.lv||{};f.q=f.q||{};f.out=f.out||{};f.last=f.last||{};for(const l of FAC_LANES){f.lv[l]=f.lv[l]||0;f.q[l]=f.q[l]||[];f.out[l]=f.out[l]||[]}return f}
+const facRaws=()=>RAW.filter(r=>!r.direct&&rawOpen(r)&&RECIPES.some(rc=>rc.raw===r.id&&recOpen(rc)));
+const recForRaw=id=>RECIPES.find(rc=>rc.raw===id&&recOpen(rc));
+const facSpd=id=>fac().lv[id]>=1?1.6:1;
+function kitchenLayout(){const x=L.gx+6,y=L.wY+6,w=L.gw-12,h=L.wH-L.lip-10,cw=Math.round(w*.19),rs=facRaws();
+ K.raw={x,y,w:cw,h};K.crates=rs.map((r,i)=>({r,x,y:y+i*h/rs.length+1,w:cw,h:h/rs.length-2}));
+ const lx=x+cw+6,lw=w-cw-6,lh=h/FAC_LANES.length;K.lanes={};
+ FAC_LANES.forEach((id,i)=>{const ly=y+i*lh,o={id,y:ly,h:lh,hop:{x:lx,y:ly+2,w:lw*.1,h:lh-4},bin:{x:lx+lw*.1,y:ly+lh*.42,w:lw*.27,h:lh*.26},
+   out:{x:lx+lw*.67,y:ly+lh*.42,w:lw*.23,h:lh*.26},tray:{x:lx+lw*.9,y:ly+lh*.2,w:lw*.1,h:lh*.6}};COOKBY[id].r={x:lx+lw*.37,y:ly,w:lw*.3,h:lh};o.up={x:lx+lw*.37,y:ly+1,w:34,h:14};K.lanes[id]=o});
+ K.home={x:x+cw+lw*.2,y:y+h*.5};K.picker=null;
  if(!hand.x){hand.x=hand.tx=K.home.x;hand.y=hand.ty=K.home.y}}
 function spot(to){if(to==='raw')return{x:K.raw.x+K.raw.w*.8,y:K.raw.y+K.raw.h*.85};
+ if(to.startsWith('crate:')){const c=K.crates.find(c=>c.r.id===to.slice(6));if(c)return{x:c.x+c.w*.75,y:c.y+c.h*.55}}
+ if(to.startsWith('hop:')){const h=K.lanes[to.slice(4)].hop;return{x:h.x+h.w*.5,y:h.y+h.h*.45}}
  if(to.startsWith('bin:')){const sp=vatFind(vatTier(),to.slice(4));if(sp){const rc=pieceRect({f:to.slice(4),x:sp.x,y:sp.y,r:sp.r});return{x:rc.x+rc.w/2,y:rc.y+rc.h/2}}return{x:L.vat.x+L.vat.w/2,y:L.vat.y+L.vat.h/2}}
  const r=COOKBY[to].r;return to==='board'?{x:r.x+r.w*.8,y:r.y+r.h*.75}:{x:r.x+r.w*.8,y:r.y+r.h*.55}}
 
@@ -1321,14 +1333,24 @@ function updateMode(dt){if(fade){fade.t+=dt;if(fade.t>2.4){const nx=fade.next;fa
 
 /* ---- kitchen taps: stations, recipe picker ---- */
 function kitchenTap(p){
- if(K.picker){for(const t of K.picker.tags)if(inRect(p,t)){const s=COOKBY[K.picker.sid],rc=RECBY[t.food];K.picker=null;
-    if(!(save.raw[rc.raw]>0)){toast(`${RAWBY[rc.raw].name}がない…夜に仕入れよう`);sfx('ng');return true}
-    sfx('tap');orderHand(s.id,rc.food);return true}
-  K.picker=null;return true}
- for(const s of COOK)if(inRect(p,s.r)){s.bump=1;sfx('tap');
-  if(s.state==='empty'&&!(hand.queue.length&&hand.queue[0].id===s.id)){openPicker(s);return true}
-  orderHand(s.id);return true}
- if(inRect(p,K.raw)){toast('設備をタップして、作る料理をえらんでね');return true}return false}
+ for(const id of FAC_LANES){const o=K.lanes[id];if(inRect(p,o.up)){facUpgrade(id);return true}}
+ for(const c of K.crates)if(inRect(p,c)){const r=c.r,rc=recForRaw(r.id);if(!rc)return true;if(!(save.raw[r.id]>0)){toast(`${r.name}がない…夜に仕入れよう`);sfx('ng');return true}
+   const lane=rc.st,F=fac(),trips=hand.queue.filter(q=>q.act==='drop'&&q.lane===lane).length;if(F.q[lane].length+trips>=BELT_MAX){toast('コンベアがいっぱい！');sfx('ng');return true}
+   if(hand.queue.length>=8){toast('右手がいそがしい…');return true}
+   sfx('tap');c.bump=1;const idle=!hand.queue.length;hand.work=false;hand.queue.push({to:'crate:'+r.id,act:'takeRaw2',raw:r.id},{to:'hop:'+lane,act:'drop',lane,raw:r.id,food:rc.food});if(idle)startStep();return true}
+ for(const s of COOK)if(inRect(p,s.r)){s.bump=1;sfx('tap');if(s.state==='cook')toast(`${s.name}：${FOOD[recOf(s).food].name}を作ってるよ`);else if(s.state==='empty')toast('左の食材をタップすると、右手が運んでくるよ');return true}
+ return false}
+function facUpgrade(id){const F=fac(),lv=F.lv[id];if(lv>=FAC_UP.length){toast(`${COOKBY[id].name}は最大まで強化ずみ！`);return}const u=FAC_UP[lv];
+ if(!(K.upq&&K.upq.id===id&&T-K.upq.t<3)){K.upq={id,t:T};toast(`${COOKBY[id].name} Lv${lv+1}「${u.n}」¥${u.cost}　もう一回タップで強化`);sfx('tap');return}
+ K.upq=null;if(save.money<u.cost){toast('お金が足りない…');sfx('ng');return}save.money-=u.cost;F.lv[id]=lv+1;persist();sfx('ding');setTimeout(()=>sfx('kansei'),150);
+ const r=COOKBY[id].r;floats.push({t:`${u.n}！`,x:r.x+r.w/2,y:r.y+10,life:1.4,c:1});COOKBY[id].bump=1;for(let i=0;i<10;i++){const a=Math.random()*TAU;parts.push({x:r.x+r.w/2,y:r.y+r.h/2,vx:Math.cos(a)*60,vy:Math.sin(a)*60-20,life:.8,col:'#ffe08a'})}}
+function facTick(dt){const F=fac();for(const id of FAC_LANES){const s=COOKBY[id],q=F.q[id],lv=F.lv[id],v=dt*(lv>=1?.75:.5);
+  q.forEach((it,i)=>{it.p=Math.min(1-i*.24,it.p+v)});
+  if(q.length&&q[0].p>=1&&s.state==='empty'){const it=q.shift();s.state='cook';s.rec=it.food;s.prog=0;s.over=0;s.bump=1;if(mode==='prep'&&!tr)sfx(id==='fry'?'juwa':'put');saveCook();persist()}
+  if(lv>=3&&!q.length&&s.state!=='cook'){const raw=F.last[id];if(raw&&save.raw[raw]>0&&recForRaw(raw)&&recForRaw(raw).st===id){save.raw[raw]--;q.push({raw,food:recForRaw(raw).food,p:0});persist()}}
+  if(lv>=2&&s.state==='done'){F.out[id].push({food:s.rec,n:s.left||recOf(s).yield,p:0});s.state='empty';s.rec=null;s.prog=0;s.over=0;s.left=0;saveCook()}
+  const o=F.out[id];o.forEach((it,i)=>{it.p=Math.min(1-i*.3,it.p+dt*.6)});
+  if(o.length&&o[0].p>=1){const it=o[0],got=vatAdd(it.food,it.n);if(got>0){it.n-=got;if(mode==='prep'&&!tr){sfx('store');const t=K.lanes[id].tray;floats.push({t:`${FOOD[it.food].name} +${got}`,x:t.x,y:t.y,life:1.2})}}if(it.n<=0){o.shift();persist()}}}}
 function openPicker(s){const rs=RECIPES.filter(r=>r.st===s.id&&recOpen(r)),r=s.r,th=24,tw=Math.max(r.w,184);let x=clamp(r.x+r.w/2-tw/2,L.gx+6,L.gx+L.gw-6-tw);
  const total=rs.length*(th+4);let y=s.id==='board'?r.y+r.h-6:r.y-total+r.h*.5;y=clamp(y,L.wY+4,L.wY+L.wH-L.lip-total);
  K.picker={sid:s.id,tags:rs.map((rc,i)=>({food:rc.food,x,y:y+i*(th+4),w:tw,h:th}))}}
@@ -1345,19 +1367,21 @@ function arrive(){const st=hand.queue[0];hand.at=st.to;const s=COOKBY[st.id];
  switch(st.act){
   case'takeRaw':{const rc=RECBY[st.food];if(!(save.raw[rc.raw]>0)||s.state!=='empty'){hand.queue=[];toast('材料が足りない…');break}save.raw[rc.raw]--;hand.carry={kind:'raw',raw:rc.raw};sfx('pick');persist();break}
   case'putRaw':hand.carry=null;s.state='cook';s.rec=st.food;s.prog=0;s.over=0;sfx(st.id==='fry'?'juwa':'put');saveCook();break;
+  case'takeRaw2':{if(!(save.raw[st.raw]>0)){hand.queue.splice(0,2);toast(`${RAWBY[st.raw].name}がなくなった`);hand.wait=.1;return}save.raw[st.raw]--;hand.carry={kind:'raw',raw:st.raw};sfx('pick');persist();const c=K.crates.find(c=>c.r.id===st.raw);if(c)c.bump=1;break}
+  case'drop':{const F=fac();F.q[st.lane].push({raw:st.raw,food:st.food,p:0});F.last[st.lane]=st.raw;hand.carry=null;sfx('put');persist();break}
   case'work':hand.work=true;hand.queue.shift();return;
-  case'takeDone':if(s.state!=='done'){hand.queue=[];break}hand.carry={kind:'done',food:s.rec,n:recOf(s).yield};s.state='empty';s.prog=0;s.rec=null;sfx('pick');saveCook();break;
+  case'takeDone':if(s.state!=='done'){hand.queue=[];break}hand.carry={kind:'done',food:s.rec,n:s.left||recOf(s).yield};s.state='empty';s.prog=0;s.rec=null;sfx('pick');saveCook();break;
   case'deposit':{const f=FOOD[st.food],n=hand.carry?hand.carry.n:0;const got=vatAdd(f.id,n);hand.carry=null;persist();sfx('store');if(got<n)toast(`バットに入りきらず ${n-got}個すてた…`);floats.push({t:`${f.name} +${n}`,x:hand.x-30,y:hand.y-24,life:1.4});break}}
  hand.queue.shift();hand.wait=.22}
 const binBump=[];
 let cookSnd=0;
-function updateKitchen(dt){updateVat(dt);burnTick(dt);for(let i=0;i<10;i++)binBump[i]=Math.max(0,(binBump[i]||0)-dt*3);
+function updateKitchen(dt){updateVat(dt);burnTick(dt);if(K.lanes&&!tr)facTick(dt);for(const c of K.crates||[])c.bump=Math.max(0,(c.bump||0)-dt*4);for(let i=0;i<10;i++)binBump[i]=Math.max(0,(binBump[i]||0)-dt*3);
  if(hand.wait>0){hand.wait-=dt;if(hand.wait<=0)startStep()}
  else if(hand.queue.length&&hand.at===null){const dx=hand.tx-hand.x,dy=hand.ty-hand.y,d=Math.hypot(dx,dy),v=300*dt;if(Math.abs(dx)>1)hand.face=dx>0?1:-1;
   if(d<=v){hand.x=hand.tx;hand.y=hand.ty;arrive()}else{hand.x+=dx/d*v;hand.y+=dy/d*v;hand.walk+=dt*14}}
  for(const s of COOK){s.bump=Math.max(0,s.bump-dt*4);const rc=recOf(s);
   const here=!tr&&mode==='prep';
-  if(s.state==='cook'&&rc&&!tr){s.prog+=dt;cookSnd-=dt;const p=s.prog/rc.time;
+  if(s.state==='cook'&&rc&&!tr){s.prog+=dt*facSpd(s.id);cookSnd-=dt;const p=s.prog/rc.time;
    if(cookSnd<=0&&here){if(s.id==='fry'){sfx('sizzle');cookSnd=.13}else if(s.id==='pan'){sfx('sizzle');cookSnd=.22}else if(s.id==='board'){sfx('ton');cookSnd=.3}else{sfx(p>.75?'fuu':'kata');cookSnd=p>.75?.55:.35}}
    if(s.id==='kama'&&Math.random()<dt*8)parts.push({kind:'puff',x:s.r.x+s.r.w*.42+(Math.random()-.5)*14,y:s.r.y+s.r.h*.3,vx:(Math.random()-.5)*8,vy:-26,life:1,col:'rgba(245,245,240,.6)'});
    if((s.id==='fry'||s.id==='pan')&&Math.random()<dt*8)parts.push({kind:'puff',x:s.r.x+s.r.w*.45+(Math.random()-.5)*24,y:s.r.y+s.r.h*.4,vx:0,vy:-14,life:.5,col:'rgba(255,250,230,.5)'});
@@ -1449,17 +1473,40 @@ function drawKitchenBase(c){const key=[L.gx,L.wY,L.gw,L.wH,DPR].join();if(key!==
  c.drawImage(kitCache,L.gx,L.wY,L.gw,L.wH)}
 function tag(c,t,x,y){c.font=`800 10.5px ${FONT}`;const w=c.measureText(t).width+10;c.save();c.translate(x,y);c.rotate(-.03);c.fillStyle='#e6dcc0';c.fillRect(-w/2,-7,w,14);c.fillStyle=INK;c.textAlign='center';c.textBaseline='middle';c.fillText(t,0,.5);c.restore()}
 function rawIcon(c,r,x,y,s){{const im=IMG['raw_'+r.id];if(ok(im)){drawImgFit(c,im,x,y,s*1.25,s*1.25);return}}c.fillStyle=r.col;c.strokeStyle=INK;c.lineWidth=1.2;c.beginPath();rr(c,x-s/2,y-s/2,s,s,3);c.fill();c.stroke();c.fillStyle=INK;c.font=`800 ${s*.62}px ${FONT}`;c.textAlign='center';c.textBaseline='middle';c.fillText(r.ch,x,y+.5)}
-function drawKitchen(c){drawKitchenBase(c);
- {const r=K.raw;c.fillStyle='#8c6a46';c.strokeStyle=INK;c.lineWidth=1.8;c.beginPath();rr(c,r.x,r.y+6,r.w,r.h-6,4);c.fill();c.stroke();
-  c.strokeStyle='rgba(40,25,10,.4)';c.lineWidth=1.2;for(let i=1;i<3;i++){c.beginPath();c.moveTo(r.x+3,r.y+6+i*(r.h-6)/3);c.lineTo(r.x+r.w-3,r.y+6+i*(r.h-6)/3);c.stroke()}
-  const have=RAW.filter(x=>!x.direct&&save.raw[x.id]>0),cols=3,cw=(r.w-12)/cols,ch=Math.min(24,(r.h-24)/Math.max(1,Math.ceil(have.length/cols)));
-  have.forEach((x,i)=>{const cx=r.x+6+(i%cols)*cw,cy=r.y+12+Math.floor(i/cols)*ch;rawIcon(c,x,cx+9,cy+ch/2,Math.min(16,ch-4));c.font=`800 10px ${FONT}`;c.textAlign='left';c.fillStyle='#f3ead4';c.fillText(`×${save.raw[x.id]}`,cx+19,cy+ch/2+.5)});
-  if(!have.length){c.font=`800 11px ${FONT}`;c.textAlign='center';c.textBaseline='middle';c.fillStyle='#f3ead4';c.fillText('からっぽ…夜に仕入れよう',r.x+r.w/2,r.y+r.h/2)}
-  c.textBaseline='alphabetic';tag(c,'食材箱',r.x+r.w/2,r.y+r.h-2)}
- for(const s of COOK)drawStation(c,s);
- let t='設備をタップして、作る料理をえらぼう';const cur=COOK.find(s=>hand.work&&hand.at===s.id);
- if(save.phase==='night')t='';else if(cur)t=`${cur.name}で作業中…ほかをタップすると中断`;else if(hand.carry)t='運んでるよ…';else if(COOK.some(s=>s.state==='burnt'))t='こげちゃった…タップですてよう';else if(COOK.some(s=>s.state==='done'))t='できた！タップでバットへ（ドラッグで1個ずつも置ける）';else if(COOK.some(s=>s.state==='cook'))t='調理中…ほかの仕込みもできるよ';else if(save.phase==='morning')t='仕込みが済んだら、レバーで開店！';
- c.font=`800 10.5px ${FONT}`;c.textAlign='center';c.textBaseline='middle';c.fillStyle='#efe3c8';c.fillText(t,L.gx+L.gw/2,L.wY+L.wH-L.lip/2);c.textBaseline='alphabetic'}
+let facKey='',facCache=null;
+function drawFacBase(c){const key=[L.gx,L.wY,L.gw,L.wH,DPR].join();if(key!==facKey){facKey=key;facCache=document.createElement('canvas');facCache.width=Math.ceil(L.gw*DPR);facCache.height=Math.ceil(L.wH*DPR);const w=facCache.getContext('2d');w.scale(DPR,DPR);
+  const W=L.gw,H=L.wH,lip=L.lip,r=rng(91);w.fillStyle='#26262a';w.fillRect(0,0,W,H);
+  for(let y=0;y<H-lip;y+=24)for(let x=0;x<W;x+=24){w.fillStyle=(x/24+y/24)%2?'#2c2c31':'#29292e';w.fillRect(x,y,24,24);w.fillStyle='rgba(0,0,0,.35)';w.fillRect(x,y+23,24,1);w.fillRect(x+23,y,1,24);w.fillStyle='rgba(255,255,255,.06)';w.fillRect(x+3,y+3,2,2);w.fillRect(x+19,y+19,2,2)} // 鉄板の床
+  for(let i=0;i<26;i++){w.fillStyle=`rgba(${120+r()*40|0},${50+r()*20|0},20,${.12+r()*.15})`;w.beginPath();w.ellipse(r()*W,r()*(H-lip),4+r()*14,2+r()*6,r()*3,0,TAU);w.fill()} // さび
+  for(let i=0;i<6;i++){w.fillStyle='rgba(120,20,20,.25)';w.beginPath();w.ellipse(r()*W,r()*(H-lip),2+r()*5,1+r()*3,0,0,TAU);w.fill()} // 血のしみ
+  for(let x=0;x<W;x+=14){w.fillStyle=(x/14)%2?'#d8b432':'#2a2a2a';w.beginPath();w.moveTo(x,H-lip);w.lineTo(x+14,H-lip);w.lineTo(x+7,H);w.lineTo(x-7,H);w.fill()} // 黄黒の注意ライン
+  w.fillStyle='rgba(0,0,0,.4)';w.fillRect(0,0,W,5)}
+ c.drawImage(facCache,L.gx,L.wY,L.gw,L.wH)}
+function drawBelt(c,r,on,spd){c.fillStyle='#1b1b1e';c.fillRect(r.x,r.y-2,r.w,r.h+4);c.fillStyle='#3b3c41';c.fillRect(r.x,r.y,r.w,r.h);
+ const off=on?(T*spd*28)%8:0;c.fillStyle='#4f5157';for(let x=r.x-8+off;x<r.x+r.w;x+=8){const x0=Math.max(r.x,x),x1=Math.min(r.x+r.w,x+3);if(x1>x0)c.fillRect(x0,r.y+1,x1-x0,r.h-2)}
+ c.fillStyle='#8b8d93';c.fillRect(r.x,r.y-2,r.w,2);c.fillRect(r.x,r.y+r.h,r.w,2);c.fillStyle='#55575d';for(let x=r.x+4;x<r.x+r.w;x+=12){c.beginPath();c.arc(x,r.y+r.h+3,1.6,0,TAU);c.fill()}}
+function drawGear(c,x,y,rad,a,col){c.save();c.translate(x,y);c.rotate(a);c.fillStyle=col;c.beginPath();for(let i=0;i<16;i++){const rr2=i%2?rad:rad*.72,t=i/16*TAU;c.lineTo(Math.cos(t)*rr2,Math.sin(t)*rr2)}c.closePath();c.fill();c.fillStyle='#1b1b1e';c.beginPath();c.arc(0,0,rad*.3,0,TAU);c.fill();c.restore()}
+function drawKitchen(c){drawFacBase(c);const F=fac();
+ // 食材置き場（木箱）
+ for(const cr of K.crates){const r=cr.r,n=save.raw[r.id]||0,b=1+.08*Math.sin((cr.bump||0)*12)*(cr.bump||0);c.save();c.translate(cr.x+cr.w/2,cr.y+cr.h/2);c.scale(b,b);c.translate(-(cr.x+cr.w/2),-(cr.y+cr.h/2));
+  c.fillStyle=n?'#8a6440':'#4e4034';c.strokeStyle=INK;c.lineWidth=1.6;c.beginPath();rr(c,cr.x,cr.y,cr.w,cr.h,3);c.fill();c.stroke();c.strokeStyle='rgba(30,18,8,.45)';c.lineWidth=1;c.beginPath();c.moveTo(cr.x+2,cr.y+cr.h*.5);c.lineTo(cr.x+cr.w-2,cr.y+cr.h*.5);c.stroke();
+  c.globalAlpha=n?1:.45;rawIcon(c,r,cr.x+cr.h*.42+2,cr.y+cr.h/2,Math.min(18,cr.h*.62));c.globalAlpha=1;c.font=`800 ${Math.min(11,cr.h*.34)}px ${FONT}`;c.textAlign='left';c.textBaseline='middle';c.fillStyle=n?'#fff1d2':'#9a8a78';c.fillText(`${r.name.slice(0,3)}`,cr.x+cr.h*.85+2,cr.y+cr.h*.34);c.fillText(`×${n}`,cr.x+cr.h*.85+2,cr.y+cr.h*.72);c.restore()}
+ // ライン：投入口 → コンベア → 機械 → 出口
+ for(const id of FAC_LANES){const o=K.lanes[id],s=COOKBY[id],lv=F.lv[id],on=!tr;
+  const hp=o.hop;c.fillStyle='#5c5e64';c.strokeStyle=INK;c.lineWidth=1.6;c.beginPath();c.moveTo(hp.x,hp.y+hp.h*.18);c.lineTo(hp.x+hp.w,hp.y+hp.h*.18);c.lineTo(hp.x+hp.w*.75,hp.y+hp.h*.62);c.lineTo(hp.x+hp.w*.25,hp.y+hp.h*.62);c.closePath();c.fill();c.stroke();
+  c.fillStyle='#202125';c.beginPath();c.ellipse(hp.x+hp.w/2,hp.y+hp.h*.2,hp.w*.42,hp.h*.07,0,0,TAU);c.fill();c.fillStyle='#d8b432';c.fillRect(hp.x+hp.w*.3,hp.y+hp.h*.64,hp.w*.4,hp.h*.1);
+  drawBelt(c,o.bin,on&&F.q[id].length>0,lv>=1?1.5:1);
+  for(const it of F.q[id]){const x=o.bin.x+o.bin.w*it.p*.94,y=o.bin.y+o.bin.h*.3;rawIcon(c,RAWBY[it.raw],x,y,Math.min(16,o.h*.3))}
+  if(lv>=2){drawBelt(c,o.out,on&&F.out[id].length>0,1.2);for(const it of F.out[id]){const f=FOOD[it.food];drawFoodIn(c,f,{x:o.out.x+o.out.w*it.p*.9-8,y:o.out.y-10,w:18,h:18},false,1)}
+   const t=o.tray;c.fillStyle='#4a4c52';c.strokeStyle=INK;c.lineWidth=1.4;c.beginPath();rr(c,t.x,t.y,t.w,t.h,3);c.fill();c.stroke();c.fillStyle='#d8b432';c.beginPath();c.moveTo(t.x+t.w*.25,t.y+t.h*.4);c.lineTo(t.x+t.w*.75,t.y+t.h*.4);c.lineTo(t.x+t.w*.5,t.y+t.h*.75);c.fill()}
+  else{c.strokeStyle='rgba(216,180,50,.35)';c.setLineDash([4,4]);c.lineWidth=1.2;c.strokeRect(o.out.x+.5,o.out.y+.5,o.out.w+o.tray.w-1,o.out.h-1);c.setLineDash([]);c.font=`800 8.5px ${FONT}`;c.textAlign='center';c.textBaseline='middle';c.fillStyle='rgba(239,227,200,.45)';c.fillText('Lv2で出口',o.out.x+(o.out.w+o.tray.w)/2,o.out.y+o.out.h/2)}
+  if(lv>=3){const ax=hp.x+hp.w*.5,ay=hp.y+2,sw=Math.sin(T*3)*.4;c.strokeStyle='#9a9ca2';c.lineWidth=3;c.beginPath();c.moveTo(ax,ay);c.lineTo(ax-10+sw*8,ay-6);c.stroke();drawGear(c,ax,ay,4,T*3,'#7a7c82')} // 自動投入アーム
+  drawStation(c,s);
+  if(s.state==='cook'&&!tr)drawGear(c,s.r.x+s.r.w-8,s.r.y+9,6,T*4*facSpd(id),'#8b8d93');
+  const u=o.up;c.fillStyle=lv>=FAC_UP.length?'#c9a23a':'#3a6a8a';c.strokeStyle=INK;c.lineWidth=1.2;c.beginPath();rr(c,u.x,u.y,u.w,u.h,4);c.fill();c.stroke();c.font=`800 9px ${FONT}`;c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';c.fillText(lv>=FAC_UP.length?`Lv${lv}★`:`Lv${lv}⬆`,u.x+u.w/2,u.y+u.h/2+.5)}
+ let t='左の食材をタップ → 右手が運んで機械へ';const anyDone=COOK.some(s=>s.state==='done');
+ if(save.phase==='night')t='';else if(COOK.some(s=>s.state==='burnt'))t='こげちゃった…タップですてよう';else if(anyDone)t='できた！機械をタップで右手がバットへ運ぶ';else if(hand.carry)t='右手が運んでるよ…';else if(COOK.some(s=>s.state==='cook'))t='機械が調理中…どんどん運ぼう';else if(save.phase==='morning')t='仕込みが済んだらレバーで開店！';
+ c.font=`800 10.5px ${FONT}`;c.textAlign='center';c.textBaseline='middle';c.lineWidth=3;c.strokeStyle='#1b1b1e';c.strokeText(t,L.gx+L.gw/2,L.wY+L.wH-L.lip/2);c.fillStyle='#efe3c8';c.fillText(t,L.gx+L.gw/2,L.wY+L.wH-L.lip/2);c.textBaseline='alphabetic'}
 function drawPicker(c){for(const t of K.picker.tags){const rc=RECBY[t.food],f=FOOD[t.food],have=save.raw[rc.raw]>0;c.globalAlpha=have?1:.55;
   c.fillStyle='rgba(0,0,0,.25)';c.fillRect(t.x+2,t.y+3,t.w,t.h);c.fillStyle='#efe6d1';c.fillRect(t.x,t.y,t.w,t.h);c.strokeStyle=INK;c.lineWidth=1.4;c.strokeRect(t.x+.5,t.y+.5,t.w-1,t.h-1);
   const k=Math.min((t.h-6)/f.bb.h,22/f.bb.w);c.save();c.translate(t.x+14,t.y+t.h/2);c.scale(k,k);c.translate(-(f.bb.x0+f.bb.w/2),-(f.bb.y0+f.bb.h/2));drawSprite(c,f);c.restore();
@@ -1515,14 +1562,14 @@ function drawStation0(c,s){const r=s.r,rc=recOf(s),cx=r.x+r.w*.45,on=s.state==='
   if(f){const q=s.state==='done'?1:p;const len=bw*.42*(1-q);if(len>2){c.fillStyle='#d9782f';c.beginPath();rr(c,bx+8,by+bh*.35,len,bh*.28,5);c.fill();c.stroke();c.fillStyle='#5f9a48';c.fillRect(bx+4,by+bh*.38,6,bh*.22)}
    const pile=Math.max(0,Math.ceil(q*rc.yield));const k=Math.min(bh*.38/f.bb.h,bw*.14/f.bb.w);for(let i=0;i<pile;i++){c.save();c.translate(bx+bw*.62+(i%3)*bw*.11,by+bh*.62-Math.floor(i/3)*bh*.22);c.scale(k,k);c.translate(-(f.bb.x0+f.bb.w/2),-(f.bb.y0+f.bb.h/2));drawSprite(c,f);c.restore()}}}
  }c.restore();
- tag(c,rc?`${s.name}・${f.name}`:s.name,r.x+r.w*.45,r.y+(s.id==='board'?r.h*.12:r.h*.12));
+ if(!K.lanes)tag(c,rc?`${s.name}・${f.name}`:s.name,r.x+r.w*.45,r.y+(s.id==='board'?r.h*.12:r.h*.12)); // 工場では名札なし（Lvバッジを出す）
  if(s.state!=='empty'){const gw=r.w*.7,gx=r.x+r.w*.1,gy=r.y+r.h*.92;c.fillStyle='#2b2623';c.fillRect(gx,gy,gw,5);c.fillStyle=s.state==='done'?'#9bc27a':'#e0b04a';c.fillRect(gx,gy,gw*p,5)}
  if(s.state==='done'){c.font=`800 11px ${FONT}`;c.textAlign='center';c.lineWidth=3;c.strokeStyle='#3b2d21';const ty=r.y+r.h*.3-Math.abs(Math.sin(T*4))*3;c.strokeText(`できた ×${s.left}`,r.x+r.w*.45,ty);c.fillStyle='#fff3c8';c.fillText(`できた ×${s.left}`,r.x+r.w*.45,ty)}
  else if(s.state==='cook'&&!on){c.font=`800 10.5px ${FONT}`;c.textAlign='center';c.lineWidth=3;c.strokeStyle='#3b2d21';c.strokeText('とまってる',r.x+r.w*.45,r.y+r.h*.3);c.fillStyle='#efe3c8';c.fillText('とまってる',r.x+r.w*.45,r.y+r.h*.3)}}
 function drawHand(c){const working=hand.work&&hand.at,moving=hand.queue.length&&hand.at===null;let x=hand.x,y=hand.y,wave=0;const k=clamp(L.gw/390,.85,1.25);
  const s=working?COOKBY[hand.at]:null,rc=s?recOf(s):null;
  if(s&&s.id==='board'){y+=-Math.abs(Math.sin(T*10))*8}else if(s&&s.id==='kama'&&rc&&s.prog/rc.time>.75){wave=Math.sin(T*14)*.5}else if(s&&(s.id==='fry'||s.id==='pan')){x+=Math.sin(T*6)*4}
- const bob=moving?Math.abs(Math.sin(hand.walk))*3:Math.sin(T*3)*1;
+ const bob=moving?Math.abs(Math.sin(hand.walk))*5:Math.sin(T*3)*1;if(moving)wave+=Math.sin(hand.walk*.5)*.22; // 指で歩くように不気味にカクカク
  const himg=s?(s.id==='kama'?IMG.hand_mix:s.id==='board'?IMG.hand_grab:IMG.hand_chop):IMG.hand_grab;
  if(ok(himg)){const w=58*k,h=w*himg.naturalHeight/himg.naturalWidth;c.save();c.translate(x,y-bob);c.scale(hand.face,1);c.rotate(wave+(moving?Math.sin(hand.walk)*.08:0));c.fillStyle='rgba(20,15,10,.22)';c.beginPath();c.ellipse(0,h*.42+bob,w*.3,4,0,0,TAU);c.fill();pdraw(c,himg,-w/2,-h/2,w,h);c.restore()}else{
  c.save();c.translate(x,y-bob);c.scale(k*hand.face,k);c.rotate(wave);
