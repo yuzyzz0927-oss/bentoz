@@ -63,7 +63,7 @@ const CATN={staple:'主食',main:'主菜',side:'副菜'};
 const COLN={red:'赤いもの',green:'緑のもの',yellow:'黄色いもの',white:'白いもの',brown:'茶色いもの',orange:'オレンジ'};
 /* 料理のドット素材（真上から・透過PNG）。当たり判定は poly のまま、絵だけ差し替え
    fit: 縦横比を保って枠に収める / tile: 敷き詰め（ご飯など大きさが変わるもの） */
-const ASSET_V='20261213o'; // 素材を差し替えたら上げる（ホーム画面アプリの古いキャッシュ対策）
+const ASSET_V='20261213p'; // 素材を差し替えたら上げる（ホーム画面アプリの古いキャッシュ対策）
 const vurl=u=>u.startsWith('assets/')?u+'?v='+ASSET_V:u;
 const FOOD_IMG={karaage:'assets/food/karaage1.png',hamburg:'assets/food/hamburg.png',tamago:'assets/food/tamago.png',kyabetsu:'assets/food/lettuce.png',rice:'assets/food/rice_grain.png',nori:'assets/food/nori.png',koifry:'assets/food/koifry.png',chikuwa:'assets/food/chikuwa.png',kinpira:'assets/food/kinpira.png',takuan:'assets/food/takuan.png',tartar:'assets/food/tartar.png',baran:'assets/food/baran.png',ume:'assets/food/ume.png'};
 const FOOD_FIT={rice:'grain'}; // grain：米粒の柄をドットのまま敷き詰める（ブロック状の継ぎ目なし）
@@ -147,6 +147,7 @@ function riceVar(rv,rs){const key=rv+rs;if(RICEV[key])return RICEV[key];const de
  const[rx,ry]=U(A.r[0],A.r[1]);v.imgRect=[rx-c.x,ry-c.y,A.r[2]*kx,A.r[3]*ky];v.imgFit='fit';v.imgEl=new Image();v.imgEl.onload=()=>{if(typeof buildSprite==='function'&&S)buildSprite(v)};v.imgEl.src=vurl('assets/koban/rice_'+key+'.png');RICEV[key]=v;return v}
 function halfOf(f,b){if(b.riceArt&&f.id==='rice')return riceVar(K.riceSel||'ume',1);if((b.rice||'half')==='nori')return FULLR[f.id]&&FULLR[f.id][b.id];return HALF[f.id]&&HALF[f.id][b.id]}
 function initHalves(){for(const id of HALF_IDS){HALF[id]={};FULLR[id]={};for(const b of BOXES){HALF[id][b.id]=makeHalf(FOOD[id],b);FULLR[id][b.id]=makeHalf(FOOD[id],b,true)}}}
+function frontAt(b,x){const hw=b.w/2,hh=b.h/2,r=b.r||0,ax=Math.abs(x);if(ax<=hw-r)return hh;if(ax>=hw)return hh-r;return hh-r+Math.sqrt(r*r-(ax-(hw-r))**2)} // 箱の手前のふちのy
 function inBox(b,x,y,m=0){if(b.kind==='rrect'){const ax=Math.abs(x),ay=Math.abs(y),hw=b.w/2-m,hh=b.h/2-m,r=Math.max(1,b.r-m);if(ax>hw||ay>hh)return false;if(ax>hw-r&&ay>hh-r)return Math.hypot(ax-(hw-r),ay-(hh-r))<=r;return true}
  if(b.kind==='circle')return x*x+y*y<=(b.w/2-m)**2;const a=b.w/2-m,c=b.h/2-m;return (x/a)**2+(y/c)**2<=1}
 initHalves();
@@ -364,17 +365,18 @@ const inside=()=>items.filter(i=>i.st==='box');
 function wp(it){return it.wp||(it.wp=xform(it.f.cpoly,it.x,it.y,it.rot))}
 const isMain=f=>!f.layer&&!f.half&&(f.tags.includes('meat')||f.tags.includes('fish'));
 let VSTRICT=false; // 自動で置くときは副菜どうしも重ねない（手で動かすときは自由に重ねられる）
-function valid(f,x,y,rot,ign,pool){if(!B)return false;const w=xform(f.wpoly,x,y,rot);for(const p of w)if(!inBox(B.def,p[0],p[1],1))return false;const cp=xform(f.cpoly,x,y,rot);let mp=null;const fm=isMain(f);
+function valid(f,x,y,rot,ign,pool){if(!B)return false;const w=xform(f.wpoly,x,y,rot);if(B.def.riceArt){if(!inBox(B.def,x,y,4))return false;for(const p of w)if(p[1]>0&&p[1]>frontAt(B.def,p[0])+3)return false} // 小判：手前だけははみ出さない（奥・横は箱のふちが上にかぶさる）
+ else for(const p of w)if(!inBox(B.def,p[0],p[1],1))return false;const cp=xform(f.cpoly,x,y,rot);let mp=null;const fm=isMain(f);
  if(B.def.riceArt&&!f.half){ // 小判：ご飯の上には置けない／主菜（唐揚げ・ハンバーグ）には何も重ねられない／それ以外は自由に重ねてOK
-  const km=g=>g.cat==='main'&&!g.half,fk=km(f);for(const it of pool||items){if(it===ign||it.st!=='box')continue;if(it.f.half){if(overlap(cp,wp(it)))return false;continue}
-   const ik=km(it.f);if(!fk&&!ik&&!VSTRICT)continue;if(Math.hypot(it.x-x,it.y-y)>it.f.rad*.95+f.rad*.95)continue;
+  const km=g=>g.cat==='main'&&!g.half,fk=km(f);for(const it of pool||items){if(it===ign||it.st!=='box')continue;if(it.f.half){if(pip(toLocal(it,x,y),it.f.poly)||x<it.x+it.f.bb.x0+it.f.bb.w-f.bb.w*.5)return false;continue} // ご飯には少しはみ出してのせてOK（中心がご飯の上はだめ）
+   const ik=km(it.f);if(!fk&&!ik&&!VSTRICT)continue;if(fk&&!ik&&!VSTRICT)continue;if(!fk&&f.layer==='under'&&!VSTRICT)continue; // 主菜はおかずの上に重ねてOK、レタス・バランは主菜の下に敷ける（主菜の上には置けない）if(Math.hypot(it.x-x,it.y-y)>it.f.rad*.95+f.rad*.95)continue;
    if(fk&&ik){mp=mp||xform(f.cpoly.map(([a,b])=>[a*.52,b*.52]),x,y,rot);if(overlap(mp,xform(it.f.cpoly.map(([a,b])=>[a*.52,b*.52]),it.x,it.y,it.rot)))return false;continue}
    if(overlap(cp,wp(it)))return false}return true}
  for(const it of pool||items){if(it===ign||it.st!=='box')continue;if((it.f.layer||'')!==(f.layer||''))continue;const d=Math.hypot(it.x-x,it.y-y);if(d>it.f.rad*.95+f.rad*.95)continue;
   if(fm&&isMain(it.f)){ // 肉・魚どうしは少し重ねて盛れる
    mp=mp||xform(f.cpoly.map(([a,b])=>[a*.62,b*.62]),x,y,rot);if(overlap(mp,xform(it.f.cpoly.map(([a,b])=>[a*.62,b*.62]),it.x,it.y,it.rot)))return false;continue}
   if(overlap(cp,wp(it)))return false}return true}
-function snapSearch(f,x,y,rot,ign,R=26){for(let rad=3;rad<=R;rad+=3){const n=Math.max(8,Math.round(rad*1.2));let best=null;for(let i=0;i<n;i++){const a=i/n*TAU,px=x+Math.cos(a)*rad,py=y+Math.sin(a)*rad;if(valid(f,px,py,rot,ign)){best=[px,py];break}}if(best)return best}return null}
+function snapSearch(f,x,y,rot,ign,R=26){const st=R>40?5:3;for(let rad=st;rad<=R;rad+=st){const n=Math.max(8,Math.round(rad*1.2));let best=null;for(let i=0;i<n;i++){const a=i/n*TAU,px=x+Math.cos(a)*rad,py=y+Math.sin(a)*rad;if(valid(f,px,py,rot,ign)){best=[px,py];break}}if(best)return best}return null}
 const DIRS=[...Array(8)].map((_,i)=>[Math.cos(i/8*TAU),Math.sin(i/8*TAU)]);
 function magnet(f,x,y,rot,ign){let best=null;for(const[dx,dy]of DIRS){for(let d=1.5;d<=9;d+=1.5){if(!valid(f,x+dx*d,y+dy*d,rot,ign)){if(d>1.5&&(!best||d<best.d))best={d,dx,dy};break}}}if(best){const m=best.d-1.5;return[x+best.dx*m,y+best.dy*m]}return[x,y]}
 function snugCount(f,x,y,rot,ign){let n=0;for(const[dx,dy]of DIRS)if(!valid(f,x+dx*5,y+dy*5,rot,ign))n++;return n}
@@ -430,6 +432,7 @@ function tapToBox(food,from){const base=FOOD[food];if(!B||B.closed)return false;
   const it={f:hf,x:s[0],y:s[1],rot:s[2],sx:from.x,sy:from.y,sr:s[2],sc:.4,st:'box',bounce:0,glow:0,wob:0,alpha:1};items.push(it);sfx('lift');setTimeout(()=>{it.bounce=1;sfx(it.f.snd);sparkle(it)},200);return true}
  const plan=base.layer?null:plateLayout(base);let it;if(plan){it={f:base,x:0,y:0,rot:0,sx:from.x,sy:from.y,sr:0,sc:.4,st:'box',bounce:0,glow:0,wob:0,alpha:1,seq:++plateSeq};applyPlan(plan,it)}
  else{let s=smartPlace(base);if(!s&&B.def.riceArt){VSTRICT=true;s=autoPlace(base);VSTRICT=false;if(!s)s=autoPlace(base)}if(!s)return false;it={f:s.f||base,x:s[0],y:s[1],rot:s[2],sx:from.x,sy:from.y,sr:s[2],sc:.4,st:'box',bounce:0,glow:0,wob:0,alpha:1,seq:++plateSeq};items.push(it)}sfx('lift');
+ if(K.edit)inside().forEach(i=>i.manual=true); // 登録中は入れた物をもう動かさない（自分で好きに並べられる）
  setTimeout(()=>{it.bounce=1;sfx(it.f.snd);if(snugCount(base,it.x,it.y,it.rot,it)>=4){sfx('pokon');it.glow=1;sparkle(it)}},200);return true}
 /* ---------- 盛り付けシステム（タップで入れたときの自動配置） ----------
    選んだ順番ではなく、毎回「主菜→副菜」の順に箱全体を組み直す。
@@ -454,14 +457,15 @@ function plateLayout1(extra,V){
  const res=new Map(),RZ={w:W*.44,h:H*.6};let cost=0; // 主菜のために空けておく真ん中
  const inRZ=(x,y)=>Math.abs(x)<RZ.w/2&&Math.abs(y)<RZ.h/2,RX=(r=>r?r.x+r.f.bb.x0+r.f.bb.w-4:null)(inside().find(i=>i.f.rv)); // RX：ご飯の右端（小判の左詰め）
  const CORN=[[-1,-1],[1,-1],[-1,1],[1,1]],MORE=[[0,-1],[0,1],[-1,0],[1,0]];
- function put(e,anchor,sub){const g=e.g,placed=g.done;let tx=anchor[0],ty=anchor[1];if(placed.length){const cx=placed.reduce((s,q)=>s+q.x,0)/placed.length,cy=placed.reduce((s,q)=>s+q.y,0)/placed.length;tx=(tx+cx*2)/3;ty=(ty+cy*2)/3}
+ function put(e,anchor,sub,np){const g=e.g,placed=g.done;let tx=anchor[0],ty=anchor[1];if(placed.length&&!np){const cx=placed.reduce((s,q)=>s+q.x,0)/placed.length,cy=placed.reduce((s,q)=>s+q.y,0)/placed.length;tx=(tx+cx*2)/3;ty=(ty+cy*2)/3}
   for(const sk of[1,g.p.shrink].filter(Boolean)){const f=sk===1?e.f:morphOf(e.f,sk,sk);const cand=[];
    for(let y=-H/2;y<=H/2;y+=6)for(let x=-W/2;x<=W/2;x+=6){if(!inBox(b,x,y,3))continue;for(const r of g.p.rots){let sc=Math.hypot(x-tx,(y-ty)*1.15);if(g.p.long&&Math.abs(Math.sin(r))>.5)sc+=40;if(sub){if(RX!=null){if(x-f.bb.w*.3<RX)sc+=160}else if(inRZ(x,y))sc+=mains.length?60:400}cand.push([sc,x,y,r])}}
    cand.sort((a,b)=>a[0]-b[0]);for(const[,x,y,r]of cand){if(!valid(f,x,y,r,null,pool))continue;let px=x,py=y;if(sub){const m=magnet2(f,x,y,r,pool);px=m[0];py=m[1]}const q={f,x:px,y:py,rot:r,st:'box'};pool.push(q);placed.push(q);res.set(e,q);cost+=Math.hypot(px-anchor[0],py-anchor[1])*(sub?1:.6)+(sk<1?30:0);return true}}
   return false}
  for(const g of groups){g.done=[];for(const e of g.es)e.g=g}
  const nm=mains.length;mains.forEach((g,i)=>{g.anchor=g.p.spot?[g.p.spot[0]*W,g.p.spot[1]*H]:RX!=null?[RX+34+(nm>1?(i%2?14:-14):0)+V[0]*20,nm===1?H*.1+V[0]*H*.3:(-.5+i/(nm-1))*H*.5*V[1]]:[nm===1?0:(-.5+i/(nm-1))*W*(nm===2?.34:.5)*V[1],V[0]*H]}); // 小判：主菜はご飯の右端（傾斜）に少し乗せる
- for(const g of mains){g.es.sort((a,b)=>b.f.area-a.f.area);for(const e of g.es)if(!put(e,g.anchor,false))return null}
+ for(const g of mains){g.es.sort((a,b)=>b.f.area-a.f.area);if(RX!=null&&nm===1){let i=inside().filter(o=>o.manual&&o.f.cat==='main'&&!o.f.half).length;for(const e of g.es){if(!put(e,[RX+22,[-50,0,50,-25,25][i%5]],false,true))return null;i++}continue} // 小判：唐揚げはご飯のすぐ右に縦に並べる
+  for(const e of g.es)if(!put(e,g.anchor,false))return null}
  subs.forEach((g,i)=>{const f=g.es[0].f,ix=W/2-f.bb.w*.5-6,iy=H/2-f.bb.h*.5-6;let a;if(g.p.spot)a=[g.p.spot[0]*W,g.p.spot[1]*H];else if(RX!=null){const R=[[.78,-.6],[.78,.6],[.45,-.7],[.45,.7],[.95,0],[.2,-.7],[.2,.7]][i%7];a=[R[0]*W/2,R[1]*H/2]}else if(i<4)a=[CORN[i][0]*ix,CORN[i][1]*iy];else{const m=MORE[(i-4)%4];a=[m[0]*ix,m[1]*iy]}g.anchor=a}); // 小判：副菜はご飯の右の空き（右上→右下→中上→中下…）
  for(const g of subs){for(const e of g.es)if(!put(e,g.anchor,true))return null}
  return{list,res,cost}}
@@ -575,9 +579,9 @@ function dragPos(){return[drag.x+drag.ox,drag.y+drag.oy]}
 function updateDragValid(){const it=drag.it;const[px,py]=dragPos();drag.over=false;drag.ok=false;drag.snap=null;drag.srot=null;drag.mori=null;drag.vs=null;
  if(L.vat&&L.vat.tabsH)for(let i=0;i<save.vat.tiers.length;i++)if(i!==save.vat.cur&&inRect({x:px,y:py},tierTab(i))){save.vat.cur=i;sfx('tap')}
  if(inVat({x:px,y:py})){const pc=it.piece||{f:(it.f.orig||it.f).id,r:0};drag.vs=vatSnap(pc.f,pc.r||0,px,py);return}
- if(mode!=='sale'||!B||B.closed)return;const[ux,uy]=toBox(px,py);if(!inBox(B.def,ux,uy,-40))return;drag.over=true;
+ if(!boxMode()||!B||B.closed)return;const[ux,uy]=toBox(px,py);if(!inBox(B.def,ux,uy,-40))return;drag.over=true;
  if(it.f.half){const o=riceUnder(it.f,ux,uy);if(o){drag.mori=o;return}drag.mori=null;const sp=halfSpots(it.f).sort((a,b)=>Math.abs(a[0]-ux)-Math.abs(b[0]-ux)).find(([x,y,r])=>valid(it.f,x,y,r,it));if(sp){drag.snap=[sp[0],sp[1]];drag.srot=sp[2]}return}
- if(valid(it.f,ux,uy,it.rot,it)){drag.ok=true;return}drag.snap=snapSearch(it.f,ux,uy,it.rot,it,24)}
+ if(valid(it.f,ux,uy,it.rot,it)){drag.ok=true;return}drag.snap=snapSearch(it.f,ux,uy,it.rot,it,B.def.riceArt?70:24)}
 function halfSpots(f){return f.full?[[f.home,f.homeY||0,0]]:[[f.home,0,0],[-f.home,0,Math.PI]]}
 function riceUnder(f,ux,uy){return inside().find(o=>o.f.half&&o.f.orig===f.orig&&pip(toLocal(o,ux,uy),o.f.poly)&&(o.mori||0)<2)}
 function toLocal(o,ux,uy){const dx=ux-o.x,dy=uy-o.y,co=Math.cos(-o.rot),si=Math.sin(-o.rot);return[dx*co-dy*si,dx*si+dy*co]}
@@ -596,7 +600,7 @@ function endDrag(p,cancel){
   if(!cancel&&boxMode()&&B&&!B.closed){const[ux,uy]=toBox(px,py);if(inBox(B.def,ux,uy,-40)){
     if(it.f.half){if(placeHalf(it,ux,uy))return;toast('ご飯の場所があいてないよ')}else
     if(valid(it.f,ux,uy,it.rot,it)){placeItem(it,ux,uy);return}
-    const s=snapSearch(it.f,ux,uy,it.rot,it,24);if(s){placeItem(it,s[0],s[1],'snap');return}}}
+    const s=snapSearch(it.f,ux,uy,it.rot,it,B.def.riceArt?70:24);if(s){placeItem(it,s[0],s[1],'snap');return}}}
   if(drag.from==='stn'){backToStn(it);return}
   if(drag.from==='vat'){flyAway(it);return}
   if(drag.from==='box'){if(!cancel&&B&&!onBox(px,py)){flyAway(it);sfx('poi');return}
@@ -714,7 +718,7 @@ function coinBounds(){const cs=cust.coins;if(!cs.length)return null;let x0=1e9,x
    ASSETS に画像パスを入れると、その部分を画像で描画する（空なら手描き）
    ゾンビ: ZOMBIES[].img = {idle:'', happy:'', hmm:''}
    食材: FOODS[].img / 食材の容器: FOODS[].binImg                        */
-const ASSETS={w3paper:'assets/wrap3/paper.png',w3final:'assets/wrap3/final.png',w3sleeve:'assets/wrap3/sleeve.png',w3stamp:'assets/wrap3/stamp.png',frame:'assets/shop_window.png',outside:'assets/street_background.png',tray:'assets/food_tray.png',kitchenPrep:'assets/kitchen_prep.png',table:'assets/worktop.png',box:'assets/koban/box.png',ui_play:'assets/ui/play.png',raw_kome:'assets/raw/kome.png',raw_koi:'assets/raw/koi.png',raw_chikuwa:'assets/raw/chikuwa.png',raw_gobou:'assets/raw/gobou.png',raw_nori:'assets/raw/nori.png',raw_tartar:'assets/raw/tartar.png',raw_takuan:'assets/raw/takuan.png',raw_ume:'assets/raw/ume.png',ck_konro:'assets/cook/stove.png',ck_fryer:'assets/cook/fryer.png',ck_pan:'assets/cook/frying_pan.png',ck_kama:'assets/cook/rice_cooker.png',ck_board:'assets/cook/cutting_board.png',burnt_koifry:'assets/burnt/koifry.png',burnt_chikuwa:'assets/burnt/chikuwa.png',hand_chop:'assets/hand/chop.png',hand_grab:'assets/hand/grab.png',hand_mix:'assets/hand/mix.png',statusbar:'assets/ui/statusbar.png',bubble:'assets/ui/bubble.png',ui_pause:'assets/ui/pause.png',ui_grid:'assets/ui/grid.png',ui_minus:'assets/ui/minus.png',ui_plus:'assets/ui/plus.png',ui_ok:'assets/ui/okb.png',ui_ng:'assets/ui/ng.png',lid:'assets/koban/lid.png',chop:'assets/chopsticks.png',storage:'',kitchen:''};
+const ASSETS={w3paper:'assets/wrap3/paper.png',w3final:'assets/wrap3/final.png',w3sleeve:'assets/wrap3/sleeve.png',w3stamp:'assets/wrap3/stamp.png',frame:'assets/shop_window.png',outside:'assets/street_background.png',tray:'assets/food_tray.png',kitchenPrep:'assets/kitchen_prep.png',table:'assets/worktop.png',box:'assets/koban/box.png',boxrim:'assets/koban/rim.png',ui_play:'assets/ui/play.png',raw_kome:'assets/raw/kome.png',raw_koi:'assets/raw/koi.png',raw_chikuwa:'assets/raw/chikuwa.png',raw_gobou:'assets/raw/gobou.png',raw_nori:'assets/raw/nori.png',raw_tartar:'assets/raw/tartar.png',raw_takuan:'assets/raw/takuan.png',raw_ume:'assets/raw/ume.png',ck_konro:'assets/cook/stove.png',ck_fryer:'assets/cook/fryer.png',ck_pan:'assets/cook/frying_pan.png',ck_kama:'assets/cook/rice_cooker.png',ck_board:'assets/cook/cutting_board.png',burnt_koifry:'assets/burnt/koifry.png',burnt_chikuwa:'assets/burnt/chikuwa.png',hand_chop:'assets/hand/chop.png',hand_grab:'assets/hand/grab.png',hand_mix:'assets/hand/mix.png',statusbar:'assets/ui/statusbar.png',bubble:'assets/ui/bubble.png',ui_pause:'assets/ui/pause.png',ui_grid:'assets/ui/grid.png',ui_minus:'assets/ui/minus.png',ui_plus:'assets/ui/plus.png',ui_ok:'assets/ui/okb.png',ui_ng:'assets/ui/ng.png',lid:'assets/koban/lid.png',chop:'assets/chopsticks.png',storage:'',kitchen:''};
 /* 窓枠素材の寸法（素材画像のピクセル）: 開口部 x ox0..ox1 / y oy0..bot, 上段(ひさし) 0..top, 下段(カウンター) bot..h */
 const FRAME={w:887,h:444,top:104,bot:343,ox0:78,ox1:807,oy0:30};
 /* 銀バット素材の9分割（素材ピクセル）: 左上の縁 l,t / 右下の縁 r,b。内側（床）に敷き詰めマスを置く */
@@ -840,7 +844,7 @@ function menuBtns(){const n=MENU_MAX,x=L.gx+8,g=6,w=(L.gw-16-g*(n-1))/n,y=L.xY+6
 // 登録したお弁当の小さな見本（帯のボタン用）
 function miniBento(c,m,cx,cy,w){const def=BOX[ACTIVE_BOX[0]],r=boxImgRect(def),k=w/r.w;c.save();c.translate(cx,cy-(r.y+r.h/2)*k);c.scale(k,k);if(ok(IMG.box))draw9(c,IMG.box,BOXIMG,r.x,r.y,r.w,r.h,r.k);
  const its=m.its.map(e=>({e,f:fOfEntry(e,def)})).sort((a,b)=>((a.f.layer==='base'?0:a.f.layer==='under'?1:a.f.layer==='top'?3:2)-(b.f.layer==='base'?0:b.f.layer==='under'?1:b.f.layer==='top'?3:2)));
- for(const{e,f}of its){if(!f.spr)buildSprite(f);const[mx,my]=exy(e,f);c.save();c.translate(mx,my);c.rotate(f.rv?0:e.r);c.drawImage(f.spr,f.so[0],f.so[1],f.so[2],f.so[3]);c.restore()}c.restore()}
+ for(const{e,f}of its){if(!f.spr)buildSprite(f);const[mx,my]=exy(e,f);c.save();c.translate(mx,my);c.rotate(f.rv?0:e.r);c.drawImage(f.spr,f.so[0],f.so[1],f.so[2],f.so[3]);c.restore()}if(def.riceArt&&ok(IMG.boxrim))draw9(c,IMG.boxrim,BOXIMG,r.x,r.y,r.w,r.h,r.k);c.restore()}
 // 営業中、次にタップする料理をバットで光らせる
 function drawNextHi(c){const n=menuNext();if(!n||!n.e||mode!=='sale'||(B&&B.closed))return;const a=.55+.45*Math.sin(T*6);c.save();c.strokeStyle=`rgba(255,226,120,${a})`;c.lineWidth=3;for(const pc of vatTier())if(pc.f===n.e.id){const r=pieceRect(pc);c.beginPath();rr(c,r.x-2,r.y-2,r.w+4,r.h+4,6);c.stroke()}c.restore()}
 // 登録画面の下パネル：料理を選ぶ＋登録/消す/もどる
@@ -1028,7 +1032,7 @@ function drawWork(c){drawTable(c);
  if(chop.st==='tool'){const s=L.slots.chop;c.save();c.translate(chop.sx||s.x,(chop.sy||s.y)-8);c.scale(L.colW/62,L.colW/62);drawChopIcon(c);c.restore()}
  // main box
  if(B&&!B.carry&&!B.handed){if(B.wrapping){c.save();c.translate(B.sx,B.sy);c.scale(S*B.sc,S*B.sc);drawWrapUnder(c,B.def,B.wrapT);c.restore()}c.save();c.translate(B.sx,B.sy);drawBoxBody(c,B.def,B.sc,B.bounce);c.restore();
-  if(!B.closed||lid.st==='closing'||lid.st==='show'){drawItems(c);drawBaran(c)}
+  if(!B.closed||lid.st==='closing'||lid.st==='show'){drawItems(c);drawBaran(c);if(B.def.riceArt&&ok(IMG.boxrim)){c.save();c.translate(B.sx,B.sy);const k=S*B.sc*(1+.03*Math.sin((1-B.bounce)*16)*B.bounce);c.scale(k,k);const r=boxImgRect(B.def);draw9(c,IMG.boxrim,BOXIMG,r.x,r.y,r.w,r.h,r.k);c.restore()}} // 箱のふち（はみ出した料理の上にかぶせる）
   if(lid.st==='show'&&B.show)drawShow(c)
   if(drag&&drag.kind==='item'&&drag.over){const it=drag.it;let pos=null;if(drag.ok)pos=toBox(...dragPos());else if(drag.snap)pos=drag.snap;
    c.save();c.translate(B.sx,B.sy);c.scale(S*B.sc,S*B.sc);if(drag.mori){const o=drag.mori;c.save();c.translate(o.x,o.y);c.rotate(o.rot);path(c,o.f.poly);c.fillStyle='rgba(255,255,240,.35)';c.fill();c.restore()}
@@ -1037,7 +1041,8 @@ function drawWork(c){drawTable(c);
   if(B.closed&&lid.st==='on'){c.save();c.translate(B.sx,B.sy);const k=S*B.sc*(1+.03*Math.sin((1-B.bounce)*16)*B.bounce);c.scale(k,k);drawLidShape(c,B.def,B.wrapped,B.chop,B.wrapT);c.restore()}}
  if(K.edit){c.font=`800 11px ${FONT}`;c.textAlign='center';c.fillStyle='#fff3c8';c.fillText('ドラッグで移動・タップで回転・箱の外へ出すと消える',L.gx+L.gw/2,L.wY+L.wH-L.lip/2);return}
  drawTicket(c);drawHint(c)}
-function drawItems(c){const ok=it=>it.st==='box'||(it.st==='drag'&&lid.st==='closing');for(const ly of['base','under','','top'])for(const it of items){if(!ok(it)||(it.f.layer||'')!==ly)continue;drawItem(c,it,false);if(it.f.half&&(it.furi||it.nori))drawRiceExtras(c,it)}}
+// 小判：主菜はいちばん上（おかずの上）に描く
+function drawItems(c){const ok=it=>it.st==='box'||(it.st==='drag'&&lid.st==='closing'),mk=it=>B&&B.def.riceArt&&it.f.cat==='main'&&!it.f.half;for(const ly of['base','under','','main','top'])for(const it of items){if(!ok(it)||(it.f.layer||'')!==(ly==='main'?'':ly)||(ly==='main')!==(ly!=='base'&&ly!=='under'&&ly!=='top'&&mk(it)))continue;drawItem(c,it,false);if(it.f.half&&(it.furi||it.nori))drawRiceExtras(c,it)}}
 function drawRiceExtras(c,it){c.save();c.translate(it.sx,it.sy);c.scale(S*it.sc,S*it.sc);c.rotate(it.sr);const f=it.f,r=rng(it.f.seed+9);
  if(it.nori&&FOOD.nori&&ok(FOOD.nori.imgEl)){const im=FOOD.nori.imgEl,ar=im.naturalWidth/im.naturalHeight,w=Math.min(f.bb.w*.3,f.bb.h*.6*ar),h=w/ar,cx=f.bb.x0+f.bb.w*.24,cy=f.bb.y0+f.bb.h*.5;c.save();c.globalAlpha=.25;c.fillStyle='#3a3020';c.fillRect(cx-w/2+1,cy-h/2+2,w,h);c.globalAlpha=1;pdraw(c,im,cx-w/2,cy-h/2,w,h);c.restore()} // 海苔はご飯の上の薄い一枚（左寄せ）
  else if(it.nori){c.save();path(c,f.poly);c.clip();const nr=rng(f.seed+3);c.beginPath();const N=40;for(let i=0;i<N;i++){const a=i/N*TAU,j=.86+nr()*.06;c.lineTo(Math.cos(a)*f.bb.w/2*j,Math.sin(a)*f.bb.h/2*j)}c.closePath();c.fillStyle='#1e2a1f';c.fill();{const nf=FOOD.nori;if(nf&&nf.imgEl&&nf.imgEl.complete&&nf.imgEl.naturalWidth){c.save();c.clip();c.imageSmoothingEnabled=false;const im=nf.imgEl,tw=f.bb.w/2.4,th=tw*im.naturalHeight/im.naturalWidth;for(let y=f.bb.y0;y<f.bb.y0+f.bb.h;y+=th)for(let x=f.bb.x0;x<f.bb.x0+f.bb.w;x+=tw)pdraw(c,im,5,5,im.naturalWidth-10,im.naturalHeight-10,x,y,tw+.5,th+.5);c.restore()}}
@@ -1571,7 +1576,7 @@ window.addEventListener('resize',relayout);window.addEventListener('orientationc
 if(window.visualViewport)visualViewport.addEventListener('resize',relayout);
 [100,400,1000,2500].forEach(ms=>setTimeout(relayout,ms));
 layout();if(save.phase==='day'&&mode==='sale')newCustomer();requestAnimationFrame(frame);
-window.__zb={riceVar,boxImgRect,BOX,plateLayout,edLayout,get save(){return save},cook:COOK,K,get hand(){return hand},get mode(){return mode},get items(){return items},get B(){return B},get cust(){return cust},L,selectBox,FOODS,autoPlace,evalOrder,phone:()=>phoneLayout(),vatAdd,pieceRect,vatTier,get drag(){return drag},get press(){return press}};
+window.__zb={valid,snapSearch,toBox,get S(){return S},riceVar,boxImgRect,BOX,plateLayout,edLayout,get save(){return save},cook:COOK,K,get hand(){return hand},get mode(){return mode},get items(){return items},get B(){return B},get cust(){return cust},L,selectBox,FOODS,autoPlace,evalOrder,phone:()=>phoneLayout(),vatAdd,pieceRect,vatTier,get drag(){return drag},get press(){return press}};
 
 /* ---------- opening logo (same as ならべびより) ---------- */
 const intro=document.getElementById('intro'),iv=document.getElementById('introV');let introDone=false;
