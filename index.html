@@ -202,6 +202,7 @@ try{const s=JSON.parse(localStorage.getItem(SKEY)||'null');if(s)save=Object.assi
 function persist(){try{localStorage.setItem(SKEY,JSON.stringify(save,(k,v)=>k==='bump'||k==='wob'?undefined:v))}catch(e){}}
 
 /* ---------- audio (synthesized, no files) ---------- */
+let SIM=false; // バックグラウンド分の追いかけ計算中（音・メッセージを出さない）
 let AC=null,master=null,nbuf=null;
 function au(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=.7;master.connect(AC.destination)}catch(e){AC=null}}if(AC&&AC.state==='suspended')AC.resume();return AC}
 function noiseBuf(){if(!nbuf){const n=AC.sampleRate;nbuf=AC.createBuffer(1,n,AC.sampleRate);const d=nbuf.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1}return nbuf}
@@ -252,7 +253,7 @@ const SFX={
  voice(f){const t=AC.currentTime;for(let i=0;i<2;i++){const o=AC.createOscillator(),l=AC.createBiquadFilter(),g=AC.createGain(),st=t+i*.22;o.type='sawtooth';o.frequency.setValueAtTime(vr(f,.05),st);o.frequency.linearRampToValueAtTime(f*(i?.8:1.15),st+.2);l.type='lowpass';l.frequency.value=f*4;l.Q.value=4;env(g,st,.04,.1,.17);o.connect(l);l.connect(g);g.connect(master);o.start(st);o.stop(st+.25)}},
  yay(f){const t=AC.currentTime;[1,1.25,1.5].forEach((m,i)=>tone('triangle',f*2*m,null,t+i*.08,.005,.15,.06))},
 };
-function sfx(n,a){if(!save.sound||!au())return;try{SFX[n](a)}catch(e){}}
+function sfx(n,a){if(SIM||!save.sound||!au())return;try{SFX[n](a)}catch(e){}}
 
 /* ---------- layout ---------- */
 let DPR=1,VW=0,VH=0,S=1;const L={};
@@ -261,7 +262,10 @@ function layout(){const cs=getComputedStyle(saEl),sa={t:parseFloat(cs.paddingTop
  const vr0=saEl.getBoundingClientRect();VW=Math.round(vr0.width)||window.innerWidth;VH=Math.round(vr0.height)||window.innerHeight;DPR=Math.min(window.devicePixelRatio||1,3);cv.width=Math.round(VW*DPR);cv.height=Math.round(VH*DPR);cv.style.width=VW+'px';cv.style.height=VH+'px';
  const H=VH-sa.t-sa.b,GW=Math.min(VW-sa.l-sa.r,Math.max(340,H*.62),560);
  L.gx=sa.l+(VW-sa.l-sa.r-GW)/2;L.gw=GW;L.sat=sa.t;L.sab=sa.b;
- L.tY=sa.t;L.tH=Math.round(H*.23*2/3);L.kY=L.tY+L.tH;L.kH=Math.round(H*.08*2/3);L.xY=L.kY+L.kH;L.xH=Math.round(H*.31/3);L.wY=L.xY+L.xH;/* 販売窓とカウンターは2/3に。あいた帯（L.xY〜L.xH）は今後の機能用 */L.wH=Math.round(H*.385);L.iY=L.wY+L.wH;L.iH=VH-sa.b-L.iY;
+ let sl=false;try{sl=mode==='sale'}catch(e){}
+ L.tY=sa.t;L.tH=Math.round(H*.23*2/3);L.kH=Math.round(H*.08*2/3);L.xH=Math.round(H*.31/3);
+ if(sl){const g=L.xH,gw=Math.round(g*.55);L.tH+=gw;L.xH=0;L.vatGrow=g-gw}else{const d=Math.round(L.tH*.2);L.tH-=d;L.xH+=d;L.vatGrow=0} // 仕込み中はシャッター部分を詰めて工場を広く // 販売中は空き帯をなくして、窓口とバットを大きく
+ L.kY=L.tY+L.tH;L.xY=L.kY+L.kH;L.wY=L.xY+L.xH;/* 販売窓とカウンターは2/3に。あいた帯（L.xY〜L.xH）は今後の機能用 */L.wH=Math.round(H*.385);L.iY=L.wY+L.wH;L.iH=VH-sa.b-L.iY;
  L.cY=L.kY; // window bottom = counter top
  L.colW=clamp(GW*.115,42,58);L.railH=clamp(L.wH*.12,36,46);L.lip=15;
  S=Math.min((GW-2*L.colW-14)/334,(L.wH-L.railH-L.lip-8)/302);
@@ -522,7 +526,7 @@ const inRect=(p,r)=>p.x>=r.x&&p.x<=r.x+r.w&&p.y>=r.y&&p.y<=r.y+r.h;
 const inSlot=(p,s)=>Math.abs(p.x-s.x)<s.w/2&&Math.abs(p.y-s.y)<s.h/2;
 function onBox(px,py){if(!B)return false;const[ux,uy]=toBox(px,py);return inBox(B.def,ux,uy,-18)}
 function trayFoods(extra){return FOODS.filter(f=>f.cat===tab&&(stockOf(f)>0||f===extra))}
-function toast(t){toasts=[{t,life:2.2}]}
+function toast(t){if(SIM)return;toasts=[{t,life:2.2}]}
 
 cv.addEventListener('pointerdown',e=>{e.preventDefault();au();if(titleOn){titleOn=false;sfx('tap');return}const p=ptr(e);
  if(drag){ // second finger while dragging → rotate
@@ -1127,7 +1131,7 @@ function drawTray(c){const x0=L.gx,y0=L.iY,w=L.gw,h=L.iH+L.sab;
    銀バット：仕込んだ料理を敷き詰めて保管する（在庫＝バットの中の料理の数）
    save.vat={lv,cur,tiers:[[{f,x,y,r}]]}  段数を増やすときは tiers を増やすだけ
    ========================================================= */
-const VAT_COLS=16,VAT_ROWS=7,VAT_SPLIT=16,VAT_LV=2; // バットは2段（上のタブで切り替え）。VAT_LV を増やせば段が増える
+const VAT_COLS=12,VAT_ROWS=5,VAT_SPLIT=12,VAT_LV=3; // バットは3段（上のタブで切り替え）。マスを大きくして見やすく。VAT_LV を増やせば段が増える
 // 料理ごとの占有マス [横,縦]（r=1 で90度回転）
 const VSZ={nori:[2,2],koifry:[3,2],chikuwa:[3,1],tartar:[1,1],rice:[2,2],onigiri:[1,1],chahan:[2,2],karaage:[1,1],ebi:[3,1],hamburg:[2,2],sake:[3,1],saba:[3,1],wiener:[2,1],meatball:[1,1],tonkatsu:[3,2],
  tamago:[2,1],koi:[2,1],kyabetsu:[1,1],takuan:[1,1],ume:[1,1],broccoli:[1,1],tomato:[1,1],potesara:[1,1],kinpira:[2,1],edamame:[2,1],horenso:[2,1],cutveg:[1,1]};
@@ -1136,7 +1140,8 @@ const pdim=pc=>{const[w,h]=vsz(pc.f);return pc.r?[h,w]:[w,h]};
 function vatInit(){if(save.vat&&save.vat.tiers)for(const t of save.vat.tiers)for(let i=t.length-1;i>=0;i--)if(!foodOpen(t[i].f))t.splice(i,1); // メニューから外れた料理は片付ける
  if(!save.vat||!save.vat.tiers){save.vat={lv:1,cur:0,tiers:[[]]};const old=save.stock||{};for(const id in old)if(FOOD[id])vatAdd(id,old[id]|0);save.stock={}}
  save.vat.lv=Math.max(save.vat.lv||1,VAT_LV);while(save.vat.tiers.length<save.vat.lv)save.vat.tiers.push([]);
- for(const t of save.vat.tiers){const all=t.splice(0);for(const pc of all){if(vatFits(t,pc.f,pc.x,pc.y,pc.r||0))t.push(pc);else{const sp=vatFind(t,pc.f);if(sp)t.push({f:pc.f,x:sp.x,y:sp.y,r:sp.r})}}}}
+ const spill=[];for(const t of save.vat.tiers){const all=t.splice(0);for(const pc of all){if(vatFits(t,pc.f,pc.x,pc.y,pc.r||0))t.push(pc);else spill.push(pc)}}
+ for(const pc of spill){for(const t of save.vat.tiers){const sp=vatFind(t,pc.f);if(sp){t.push({f:pc.f,x:sp.x,y:sp.y,r:sp.r,n:pc.n});break}}}} // マスが変わってはみ出た料理は空いている段へ
 const vatTier=()=>save.vat.tiers[save.vat.cur];
 function vatGrid(tier,ign){const g=[];for(let y=0;y<VAT_ROWS;y++)g.push(new Array(VAT_COLS).fill(null));for(const pc of tier){if(pc===ign)continue;const[w,h]=pdim(pc);for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(g[pc.y+j])g[pc.y+j][pc.x+i]=pc}return g}
 function vatFits(tier,id,x,y,r,ign,g){const[w0,h0]=vsz(id),[w,h]=r?[h0,w0]:[w0,h0];if(x<0||y<0||x+w>VAT_COLS||y+h>VAT_ROWS)return false;if(x<VAT_SPLIT&&x+w>VAT_SPLIT)return false;g=g||vatGrid(tier,ign);for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(g[y+j][x+i])return false;return true}
@@ -1355,14 +1360,14 @@ function toggleMode(force){if(tr||drag)return;
 function updateMode(dt){if(fade){fade.t+=dt;if(fade.t>2.4){const nx=fade.next;fade=null;if(nx)nx()}}
  if(!tr)return;tr.t+=dt/1.0;const closing=tr.to==='prep';
  shut=closing?clamp(tr.t/.5,0,1):clamp(1-(tr.t-.45)/.5,0,1);
- if(tr.t>=.5&&mode!==tr.to){mode=tr.to;save.mode=mode;persist()}
+ if(tr.t>=.5&&mode!==tr.to){mode=tr.to;save.mode=mode;persist();relayout()}
  if(tr.t>=1){tr=null}}
 
 /* ---- kitchen taps: stations, recipe picker ---- */
 function kitchenTap(p){K.band=false;
  for(const id of FAC_LANES){const o=K.lanes[id];if(inRect(p,o.up)){facUpgrade(id);return true}}
  for(const c of K.crates)if(inRect(p,c)){const r=c.r,rc=recForRaw(r.id);if(!rc)return true;if(!(save.raw[r.id]>0)){toast(`${r.name}がない…夜に仕入れよう`);sfx('ng');return true}
-   const lane=rc.st;if(feedPending(lane)>=BELT_MAX){toast(`${COOKBY[lane].name}の前がいっぱい！`);sfx('ng');return true}
+   const lane=rc.st; // 予約は無限（持っている材料の数まで）
    const want=K.jobs.filter(j=>j.t==='feed'&&j.raw===r.id&&!j.by).length;if(want>=save.raw[r.id]){toast(`${r.name}はもう全部たのんだよ`);sfx('ng');return true}
    sfx('tap');c.bump=1;K.jobs.push({t:'feed',raw:r.id,lane,food:rc.food});{const k=K.jobs.filter(j=>j.t==='feed'&&j.raw===r.id).length+fac().q[lane].filter(q=>q.raw===r.id).length;floats.push({t:`${r.name} ${k}回分 → ${FOOD[rc.food].name}${rc.yield*k}個`,x:clamp(c.x-30,L.gx+4,L.gx+L.gw-190),y:c.y+c.h+18,life:1.3})}return true}
  for(const s of COOK)if(inRect(p,s.r)){s.bump=1;sfx('tap');if(s.state==='cook')toast(`${s.name}：${FOOD[recOf(s).food].name}を作ってるよ`);else if(s.state==='empty')toast('上の食材の山をタップすると、ミニゾンビが運んでくるよ');return true}
@@ -1379,7 +1384,7 @@ function facTick(dt){const F=fac();K.jobs=K.jobs||[];K.wk=K.wk||[];for(const id 
  K.jobs=K.jobs.filter(j=>j.by||j.t!=='deliver'||COOKBY[j.lane].state==='done');
  wkTick(dt)}
 /* ---- ミニゾンビ（工場の運び係）。人数・速さは後でグレードアップできるように関数にしておく ---- */
-const wkCount=()=>{const F=fac();return Math.min(6,2+FAC_LANES.filter(id=>F.lv[id]>=2).length)};
+const wkCount=()=>{const F=fac();return Math.min(5,1+FAC_LANES.filter(id=>F.lv[id]>=2).length)};
 const wkSpeed=()=>95;
 function wkSpot(kind,id){const G=K.fg;
  if(kind==='pile'){const c=K.crates.find(c=>c.r.id===id);return{x:c.x+c.w/2,y:c.y+c.h-6,cor:'a'}}
@@ -1398,6 +1403,7 @@ function wkTick(dt){if(!K.fg)return;const F=fac();while(K.wk.length<wkCount()){c
    if(j){j.by=k;k.job=j;k.step=0;wkGo(k,j.t==='deliver'?wkSpot('out',j.lane):wkSpot('pile',j.raw))}
    } // 仕事がない時はその場で待つ（右上に戻らない）
   if(k.wait>0){k.wait-=dt;continue}
+  if(k.retry){k.retry=false;if(k.job&&k.carry)wkArrive(k,F);continue}
   if(k.path.length){const p=k.path[0],dx=p.x-k.x,dy=p.y-k.y,d=Math.hypot(dx,dy),v=wkSpeed()*dt;if(Math.abs(dx)>.5)k.face=dx>0?1:-1;k.vert=Math.abs(dy)>Math.abs(dx)?(dy>0?1:-1):0;k.ph+=dt*11;k.ft=(k.ft||0)+dt;
    if(d<=v){k.x=p.x;k.y=p.y;k.path.shift();if(!k.path.length&&k.job)wkArrive(k,F)}else{k.x+=dx/d*v;k.y+=dy/d*v}}
   else k.ph=0}}
@@ -1408,7 +1414,9 @@ function wkArrive(k,F){const j=k.job,s=COOKBY[j.lane],fx=mode==='prep'&&!tr;
   F.q[j.lane].push({raw:j.raw,food:j.food,p:1});F.last[j.lane]=j.raw;k.carry=null;persist();if(fx)sfx('put');s.bump=Math.max(s.bump||0,.5);wkDone(k);return}
  if(j.t==='deliver'){
   if(k.step===0){if(s.state!=='done'){wkDone(k);return}const n=s.left||recOf(s).yield;k.carry={kind:'done',food:s.rec,n};s.state='empty';s.rec=null;s.prog=0;s.over=0;s.left=0;saveCook();if(fx)sfx('pick');k.step=1;k.wait=.25;wkGo(k,wkSpot('exit'));return}
-  const it=k.carry,got=vatAdd(it.food,it.n);persist();if(fx){sfx('store');floats.push({t:`${FOOD[it.food].name} +${got}`,x:k.x-24,y:k.y-14,life:1.3});if(got<it.n)toast(`バットに入りきらず ${it.n-got}個すてた…`)}k.carry=null;k.trips=(k.trips||0)+1;if(k.trips%5===0)k.tiredT=T;wkDone(k)}}
+  const it=k.carry,got=vatAdd(it.food,it.n);persist();if(fx&&got){sfx('store');floats.push({t:`${FOOD[it.food].name} +${got}`,x:k.x-24,y:k.y-14,life:1.3})}
+  if(got<it.n){it.n-=got;k.wait=1.5;k.retry=true;if(fx&&!(T-(K.fullT||-9)<6)){K.fullT=T;toast('バットがいっぱい！あいたら入れるね')}return} // 入りきらない分は持ったまま待つ（すてない）
+  k.carry=null;k.trips=(k.trips||0)+1;if(k.trips%5===0)k.tiredT=T;wkDone(k)}}
 function feedPending(lane){return fac().q[lane].length+K.jobs.filter(j=>j.t==='feed'&&j.lane===lane).length}
 function openPicker(s){const rs=RECIPES.filter(r=>r.st===s.id&&recOpen(r)),r=s.r,th=24,tw=Math.max(r.w,184);let x=clamp(r.x+r.w/2-tw/2,L.gx+6,L.gx+L.gw-6-tw);
  const total=rs.length*(th+4);let y=s.id==='board'?r.y+r.h-6:r.y-total+r.h*.5;y=clamp(y,L.wY+4,L.wY+L.wH-L.lip-total);
@@ -1444,10 +1452,11 @@ function updateKitchen(dt){updateVat(dt);burnTick(dt);if(K.lanes&&!tr)facTick(dt
    if(cookSnd<=0&&here){if(s.id==='fry'){sfx('sizzle');cookSnd=.13}else if(s.id==='pan'){sfx('sizzle');cookSnd=.22}else if(s.id==='board'){sfx('ton');cookSnd=.3}else{sfx(p>.75?'fuu':'kata');cookSnd=p>.75?.55:.35}}
    if(s.id==='kama'&&Math.random()<dt*8)parts.push({kind:'puff',x:s.r.x+s.r.w*.42+(Math.random()-.5)*14,y:s.r.y+s.r.h*.3,vx:(Math.random()-.5)*8,vy:-26,life:1,col:'rgba(245,245,240,.6)'});
    if((s.id==='fry'||s.id==='pan')&&Math.random()<dt*8)parts.push({kind:'puff',x:s.r.x+s.r.w*.45+(Math.random()-.5)*24,y:s.r.y+s.r.h*.4,vx:0,vy:-14,life:.5,col:'rgba(255,250,230,.5)'});
-   if(s.prog>=rc.time){s.prog=rc.time;s.state='done';s.left=rc.yield;s.over=0;if(mode!=='prep')toast(`${FOOD[rc.food].name}ができた！こげる前にバットへ`);sfx('ding');s.bump=1;const r=s.r;for(let i=0;i<6;i++){const a=Math.random()*TAU;parts.push({x:r.x+r.w*.45,y:r.y+r.h*.45,vx:Math.cos(a)*40,vy:Math.sin(a)*40-10,life:.7,col:'#fff3c8'})}saveCook()}}}}
+   if(s.prog>=rc.time){s.prog=rc.time;s.state='done';s.left=rc.yield;s.over=0;if(mode!=='prep')toast(`${FOOD[rc.food].name}ができた！`);sfx('ding');s.bump=1;const r=s.r;for(let i=0;i<6;i++){const a=Math.random()*TAU;parts.push({x:r.x+r.w*.45,y:r.y+r.h*.45,vx:Math.cos(a)*40,vy:Math.sin(a)*40-10,life:.7,col:'#fff3c8'})}saveCook()}}}}
 
-const BURN={kama:14,pan:9,fry:8}; // できてから焦げるまでの秒数（まな板は焦げない）
-function burnTick(dt){if(tr)return;for(const s of COOK){if(s.state!=='done'||!BURN[s.id])continue;s.over=(s.over||0)+dt;const lim=BURN[s.id];
+const BURN={kama:90,pan:60,fry:50}; // できてから焦げるまでの秒数（まな板は焦げない）
+const NO_BURN=true; // 料理は焦げない（できたらミニゾンビがバットへ運ぶまで待つ）
+function burnTick(dt){if(NO_BURN||tr)return;for(const s of COOK){if(s.state!=='done'||!BURN[s.id])continue;s.over=(s.over||0)+dt;const lim=BURN[s.id];
   if(s.over>lim*.5&&Math.random()<dt*(s.over/lim)*10)parts.push({kind:'puff',x:s.r.x+s.r.w*.45+(Math.random()-.5)*20,y:s.r.y+s.r.h*.35,vx:(Math.random()-.5)*10,vy:-22,life:1.1,col:'rgba(60,55,50,.55)'});
   if(s.over>=lim){s.state='burnt';sfx('ng');toast(`${FOOD[recOf(s).food].name}がこげた…`);saveCook()}}}
 function stnDone(p){for(const s of COOK)if((s.state==='done'||s.state==='burnt')&&inRect(p,s.r))return s;return null}
@@ -1660,7 +1669,8 @@ function drawKitchen(c){drawFacBase(c);const F=fac();
  for(const id of FAC_LANES){const o=K.lanes[id],s=COOKBY[id],lv=F.lv[id];
   if(!drawMachineImg(c,s,o,lv)){drawMachine(c,s,o,lv);{const r0=s.r;s.r=o.win;drawStation(c,s);s.r=r0}}
   if(!ok(IMG.m_kama)&&s.state==='cook'&&!tr)drawGear(c,s.r.x+s.r.w-7,s.r.y+14,5,T*4*facSpd(id),'#8b8d93');
-  F.q[id].forEach((it,i)=>{const x=o.cx-8+i*7,y=s.r.y-4-i*2;c.fillStyle='#dcdcd6';c.fillRect(x-7,y-5,14,11);rawIcon(c,RAWBY[it.raw],x,y,10)}); // 投入口で待ってる食材
+  F.q[id].slice(0,4).forEach((it,i)=>{const x=o.cx-8+i*7,y=s.r.y-4-i*2;c.fillStyle='#dcdcd6';c.fillRect(x-7,y-5,14,11);rawIcon(c,RAWBY[it.raw],x,y,10)}); // 投入口で待ってる食材（4つまで描いて、あとは数字）
+  if(F.q[id].length>4){const t=`+${F.q[id].length-4}`,x=o.cx-8+4*7+4,y=s.r.y-12;c.font=`800 10px ${FONT}`;c.textAlign='left';c.textBaseline='middle';c.lineWidth=3;c.strokeStyle='#1d1a16';c.strokeText(t,x,y);c.fillStyle='#fff3c8';c.fillText(t,x,y);c.textBaseline='alphabetic'}
   if(lv>=3){const ax=s.r.x+s.r.w-6,ay=s.r.y+4;drawGear(c,ax,ay,4,T*3,'#8a8d94')}
   const u=o.up,mx=lv>=FAC_UP.length,bi=mx?IMG.v_c9_gold:IMG.v_c9_blue;if(ok(bi)){pdraw(c,bi,u.x,u.y,u.h*2.3,u.h);c.font=`800 10px ${FONT}`;c.textAlign='left';c.textBaseline='middle';c.lineWidth=2.5;c.strokeStyle='#1b1b1e';const t=mx?`${lv}★`:`${lv}⬆`;c.strokeText(t,u.x+u.h*2.3+1,u.y+u.h/2+.5);c.fillStyle='#fff';c.fillText(t,u.x+u.h*2.3+1,u.y+u.h/2+.5)}else{c.fillStyle=mx?'#c9a23a':'#3a6a8a';c.strokeStyle='#1b1b1e';c.lineWidth=1.2;c.beginPath();rr(c,u.x,u.y,u.w,u.h,4);c.fill();c.stroke();c.font=`800 8.5px ${FONT}`;c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';c.fillText(mx?`Lv${lv}★`:`Lv${lv}⬆`,u.x+u.w/2,u.y+u.h/2+.5)}}
  if(save.phase!=='night')for(const k of [...K.wk].sort((a,b)=>a.y-b.y))drawMiniZ(c,k);
@@ -1819,6 +1829,10 @@ function draw(){const c=X;c.setTransform(DPR,0,0,DPR,0,0);c.fillStyle='#2b2333';
  for(const t of toasts){c.globalAlpha=clamp(t.life*2,0,1);c.font=`800 14px ${FONT}`;const tw=c.measureText(t.t).width+28,tx=L.gx+L.gw/2,ty=L.wY+L.railH+40;c.fillStyle='rgba(43,35,51,.88)';c.beginPath();rr(c,tx-tw/2,ty-16,tw,32,16);c.fill();c.fillStyle='#fff3df';c.textAlign='center';c.textBaseline='middle';c.fillText(t.t,tx,ty+1);c.textBaseline='alphabetic'}c.globalAlpha=1;drawSwipeHint(c);drawTut(c);drawKira(c);drawFade(c);drawTitle(c)}
 
 let last=performance.now();
+/* アプリが裏にいる間も工場は動く：戻ってきたら、その間の時間ぶん工場だけ進める（最大15分） */
+let hidAt=0;
+function facCatchUp(sec){sec=Math.min(sec,900);if(!(sec>.5)||!K.lanes)return;const p0=parts.length,f0=floats.length;SIM=true;try{let t=sec;while(t>0){const d=Math.min(.05,t);t-=d;updateKitchen(d)}}finally{SIM=false}parts.length=Math.min(parts.length,p0);floats.length=Math.min(floats.length,f0);persist()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hidAt=Date.now();else if(hidAt){const s=(Date.now()-hidAt)/1000;hidAt=0;if(!tr&&save.phase!=='night')facCatchUp(s);last=performance.now()}});
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);draw();requestAnimationFrame(frame)}
 function relayout(){layout();for(const o of[lid,wrap,chop])o.sx=0}
 window.addEventListener('resize',relayout);window.addEventListener('orientationchange',()=>setTimeout(relayout,250));window.addEventListener('pageshow',relayout);
