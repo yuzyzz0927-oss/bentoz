@@ -431,17 +431,17 @@ function tapToBox(food,from){const base=FOOD[food];if(!B||B.closed)return false;
  if(food==='rice'&&B.def.riceArt){const sel=K.riceSel||'ume',o=inside().find(o=>o.f.rv); // 同じ種類をもう一度＝大盛り→特盛り→普通、ちがう種類＝種類だけ変える
   if(o){if(o.f.rv!==sel){setRice(o,riceVar(sel,(o.mori||0)+1));o.bounce=1;sfx('kasa');return true}if((o.mori||0)>=2){if(!K.edit)return false;o.mori=0;setRice(o,riceVar(sel,1));o.bounce=1;sfx('pofu');return true}moriUp(o);return true}
   const f=riceVar(sel,1),it={f,x:f.home,y:f.homeY,rot:0,sx:from.x,sy:from.y,sr:0,sc:.4,st:'box',bounce:0,glow:0,wob:0,alpha:1};items.push(it);sfx('lift');setTimeout(()=>{it.bounce=1;sfx(it.f.snd);sparkle(it)},200);return true}
- if(B.def.riceArt&&GARNISH[food]){const ms=inside().filter(o=>o.f.cat==='main'&&!o.f.half);if(ms.length){ // レタス・バラン：最後に入れた主菜の後ろから少しのぞかせて彩り＆仕切りに
+ if(B.def.riceArt&&GARNISH[food]&&!inside().some(i=>i.f.rv)){const ms=inside().filter(o=>o.f.cat==='main'&&!o.f.half);if(ms.length){ // レタス・バラン：最後に入れた主菜の後ろから少しのぞかせて彩り＆仕切りに
    const free=ms.filter(m=>!items.some(g=>g.att===m&&(g.f.orig||g.f).id===food)),m=(free.length?free:ms)[(free.length?free:ms).length-1],G=GARNISH[food],k=items.filter(g=>g.att===m&&(g.f.orig||g.f).id===food).length,[ax,ay]=G.off(m.f,k);
    const it={f:base,x:m.x+ax,y:Math.min(m.y+ay,frontAt(B.def,m.x+ax)-base.bb.h*.5),rot:G.rot||0,sx:from.x,sy:from.y,sr:G.rot||0,sc:.4,st:'box',bounce:0,glow:0,wob:0,alpha:1,manual:true,att:m};it.ax=it.x-m.x;it.ay=it.y-m.y;items.push(it);sfx('lift');setTimeout(()=>{it.bounce=1;sfx(it.f.snd);sparkle(m)},200);return true}}
- if(B.def.riceArt&&!base.layer&&base.cat!=='main'){const sm=inside().filter(o=>(o.f.orig||o.f).id===food&&!o.f.half);if(sm.length){const l=sm[sm.length-1],w=l.f.bb.w,h=l.f.bb.h;VSTRICT=true;let spot=null;for(const[dx,dy]of[[w+1,0],[0,h+1],[-w-1,0],[0,-h-1],[w+1,h+1],[w+1,-h-1]]){if(valid(base,l.x+dx,l.y+dy,l.rot,null)){spot=[l.x+dx,l.y+dy];break}}VSTRICT=false; // 同じおかずは前のとなりにきっちり並べる（卵焼きなど）
+ if(false&&B.def.riceArt&&!base.layer&&base.cat!=='main'){const sm=inside().filter(o=>(o.f.orig||o.f).id===food&&!o.f.half);if(sm.length){const l=sm[sm.length-1],w=l.f.bb.w,h=l.f.bb.h;VSTRICT=true;let spot=null;for(const[dx,dy]of[[w+1,0],[0,h+1],[-w-1,0],[0,-h-1],[w+1,h+1],[w+1,-h-1]]){if(valid(base,l.x+dx,l.y+dy,l.rot,null)){spot=[l.x+dx,l.y+dy];break}}VSTRICT=false; // 同じおかずは前のとなりにきっちり並べる（卵焼きなど）
    if(spot){const it={f:base,x:spot[0],y:spot[1],rot:l.rot,sx:from.x,sy:from.y,sr:l.rot,sc:.4,st:'box',bounce:0,glow:0,wob:0,alpha:1,manual:true};items.push(it);sfx('lift');setTimeout(()=>{it.bounce=1;sfx(it.f.snd);it.glow=1;sparkle(it)},200);return true}}}
  const hf=halfOf(base,B.def);
  if(hf){let s=null;const o=inside().find(o=>o.f.orig===base&&(o.mori||0)<2);if(!o)for(const sp of halfSpots(hf))if(valid(hf,sp[0],sp[1],sp[2],null)){s=sp;break}
   if(!s){if(!o)return false;moriUp(o);return true}
   const it={f:hf,x:s[0],y:s[1],rot:s[2],sx:from.x,sy:from.y,sr:s[2],sc:.4,st:'box',bounce:0,glow:0,wob:0,alpha:1};items.push(it);sfx('lift');setTimeout(()=>{it.bounce=1;sfx(it.f.snd);sparkle(it)},200);return true}
- const plan=base.layer?null:plateLayout(base);let it;if(plan){it={f:base,x:0,y:0,rot:0,sx:from.x,sy:from.y,sr:0,sc:.4,st:'box',bounce:0,glow:0,wob:0,alpha:1,seq:++plateSeq};applyPlan(plan,it)}
- else{let s=smartPlace(base);if(!s&&B.def.riceArt){VSTRICT=true;s=autoPlace(base);VSTRICT=false;if(!s)s=autoPlace(base)}if(!s)return false;it={f:s.f||base,x:s[0],y:s[1],rot:s[2],sx:from.x,sy:from.y,sr:s[2],sc:.4,st:'box',bounce:0,glow:0,wob:0,alpha:1,seq:++plateSeq};items.push(it)}sfx('lift');
+ const plan=base.layer&&!(B.def.riceArt&&base.layer==='under'&&inside().some(i=>i.f.rv))?null:plateLayout(base);let it;if(plan){it={f:base,x:0,y:0,rot:0,sx:from.x,sy:from.y,sr:0,sc:.4,st:'box',bounce:0,glow:0,wob:0,alpha:1,seq:++plateSeq};applyPlan(plan,it)}
+ else{if(B.def.riceArt&&!base.layer&&inside().some(i=>i.f.rv))return false;let s=smartPlace(base);if(!s&&B.def.riceArt){VSTRICT=true;s=autoPlace(base);VSTRICT=false;if(!s)s=autoPlace(base)}if(!s)return false;it={f:s.f||base,x:s[0],y:s[1],rot:s[2],sx:from.x,sy:from.y,sr:s[2],sc:.4,st:'box',bounce:0,glow:0,wob:0,alpha:1,seq:++plateSeq};items.push(it)}sfx('lift');
  if(K.edit)inside().forEach(i=>i.manual=true); // 登録中は入れた物をもう動かさない（自分で好きに並べられる）
  setTimeout(()=>{it.bounce=1;sfx(it.f.snd);if(snugCount(base,it.x,it.y,it.rot,it)>=4){sfx('pokon');it.glow=1;sparkle(it)}},200);return true}
 /* ---------- 盛り付けシステム（タップで入れたときの自動配置） ----------
@@ -457,7 +457,19 @@ const baseOf=f=>f.vs?f.orig:f;
 // 主菜の位置を少しずつ変えた案をいくつか試し、副菜がいちばん決まった場所に収まる案を採用
 const PLATE_VAR=[[0,1],[.14,1],[-.14,1],[.14,.7],[-.14,.7],[0,.7],[.22,1],[-.22,1]];
 function plateLayout(extra){if(!B||inside().some(i=>i.f.half&&!i.f.full))return null; // 半分ご飯の箱は従来どおり
- VSTRICT=!!B.def.riceArt;try{return plateLayout0(extra)}finally{VSTRICT=false}}
+ VSTRICT=!!B.def.riceArt;try{return B.def.riceArt?plateLayoutPack(extra):plateLayout0(extra)}finally{VSTRICT=false}}
+/* 小判：ご飯は左半分。おかずはご飯の右側に「大きい物から・ご飯側から・上から」すき間なく詰める（向きは基本そのまま） */
+function plateLayoutPack(extra){for(const pk of[.86,.78,.7,.63]){const r=plateLayoutPack1(extra,pk);if(r)return r}return null} // 入りきらなくなったら全体を少しずつ小さくしてぎっしり
+function plateLayoutPack1(extra,PK){const b=B.def,W=b.w,H=b.h,pool=inside().filter(i=>i.manual||i.f.half||i.f.layer==='top').map(i=>({f:i.f,x:i.x,y:i.y,rot:i.rot,st:'box'}));
+ const rice=inside().find(i=>i.f.rv),RX=rice?rice.x+rice.f.bb.x0+rice.f.bb.w:-4;
+ const list=inside().filter(i=>!i.manual&&!i.f.half&&i.f.layer!=='top').map(i=>({it:i,f:baseOf(i.f),seq:i.seq||0}));if(extra)list.push({it:null,f:extra,seq:plateSeq+1});
+ const firstSeq={};for(const e of list)firstSeq[e.f.id]=Math.min(firstSeq[e.f.id]??1e9,e.seq);
+ const order=list.slice().sort((a,b)=>(b.f.area-a.f.area)||(firstSeq[a.f.id]-firstSeq[b.f.id])||(a.seq-b.seq));
+ const res=new Map();let cost=0;
+ const sh=g=>g.wpoly.map(([a,b])=>[a*.94,b*.94]),ok2=(f,x,y,r)=>{if(!valid(f,x,y,r,null,pool))return false;const A=xform(sh(f),x,y,r);for(const o of pool){if(o.f.half||o.f.layer==='top')continue;if(overlap(A,o.pk||(o.pk=xform(sh(o.f),o.x,o.y,o.rot))))return false}return true}; // おかず同士は見た目でも重ねない
+ const tryPut=(f,rots)=>{for(const r of rots){const hw=(Math.abs(Math.cos(r))*f.bb.w+Math.abs(Math.sin(r))*f.bb.h)/2;for(let x=RX+hw*.72;x<=W/2;x+=3){let best=null;for(let y=-H/2;y<=H/2;y+=3){if(ok2(f,x,y,r)){best=y;break}}if(best!=null)return{f,x,y:best,rot:r,st:'box'}}}return null};
+ for(const e of order){const p=plateOf(e.f),f0=morphOf(e.f,PK,PK);let q=tryPut(f0,[0]);if(!q&&p.long)q=tryPut(f0,[Math.PI/2]);if(!q)return null; /* きんぴら等は回さない（横長の物だけ縦置きもOK） */pool.push(q);res.set(e,q);cost+=q.x}
+ return{list,res,cost}}
 function plateLayout0(extra){let best=null;const t0=performance.now();for(const v of PLATE_VAR){const r=plateLayout1(extra,v);if(r&&(!best||r.cost<best.cost))best=r;if(best&&(best.cost<best.list.length*14||performance.now()-t0>90))break}return best}
 function plateLayout1(extra,V){
  const b=B.def,W=b.w,H=b.h,pool=inside().filter(i=>i.manual||i.f.half||i.f.layer).map(i=>({f:i.f,x:i.x,y:i.y,rot:i.rot,st:'box'}));
@@ -1925,7 +1937,7 @@ window.addEventListener('resize',relayout);window.addEventListener('orientationc
 if(window.visualViewport)visualViewport.addEventListener('resize',relayout);
 [100,400,1000,2500].forEach(ms=>setTimeout(relayout,ms));
 layout();if(save.phase==='day'&&mode==='sale')newCustomer();requestAnimationFrame(frame);
-window.__zb={get T(){return T},ZOMBIES,valid,snapSearch,toBox,get S(){return S},riceVar,boxImgRect,BOX,plateLayout,edLayout,get save(){return save},cook:COOK,K,get hand(){return hand},get mode(){return mode},get items(){return items},get B(){return B},get cust(){return cust},L,selectBox,FOODS,autoPlace,evalOrder,phone:()=>phoneLayout(),vatAdd,pieceRect,vatTier,get drag(){return drag},get press(){return press}};
+window.__zb={get T(){return T},ZOMBIES,tapToBox,valid,snapSearch,toBox,get S(){return S},riceVar,boxImgRect,BOX,plateLayout,edLayout,get save(){return save},cook:COOK,K,get hand(){return hand},get mode(){return mode},get items(){return items},get B(){return B},get cust(){return cust},L,selectBox,FOODS,autoPlace,evalOrder,phone:()=>phoneLayout(),vatAdd,pieceRect,vatTier,get drag(){return drag},get press(){return press}};
 
 /* ---------- opening logo (same as ならべびより) ---------- */
 const intro=document.getElementById('intro'),iv=document.getElementById('introV');let introDone=false;
