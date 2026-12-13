@@ -513,7 +513,7 @@ function newCustomer(){let z;do z=pick(ZOMBIES);while(z===lastZ&&ZOMBIES.length>
  cust={z,order:pick(pool),state:'walkin',x:L.gx-90,t:0,say:'',expr:'idle',coins:[],pay:0,stepT:0,holding:false}}
 const EASY_DAYS=3; // 最初のステージ：ざっくり注文で、なんでも食べる
 function easyStage(){return (save.day||1)<=EASY_DAYS}
-function custTarget(){return L.gx+L.gw*.27}
+function custTarget(){return L.gx+L.gw*.5} // お客さんは窓口のまん中
 
 /* ---------- interaction ---------- */
 let press=null,drag=null;
@@ -534,14 +534,14 @@ cv.addEventListener('pointerdown',e=>{e.preventDefault();au();if(titleOn){titleO
  try{cv.setPointerCapture(e.pointerId)}catch(_){}
  if(Math.hypot(p.x-L.sound.x,p.y-L.sound.y)<L.sound.r+10){save.sound=!save.sound;persist();sfx('tap');return}
  if(K.so){const so=soLayout(),kind=K.so.kind;if(inRect(p,so.prep)){K.so=null;sfx('tap');if(kind!=='end')toggleMode()}else if(inRect(p,so.close)){K.so=null;sfx('tap');endDay()}return}
- if(!tr&&!K.edit&&!K.shop&&save.phase==='day'&&inRect(p,endBtn())){btnDown('end');K.so=Object.assign(soLayout(),{kind:'end'});sfx('tap');return}
+ if(K.wph){const m=phoneMenu();K.wph=false;if(save.phase==='day'&&inRect(p,m.end)){btnDown('end');K.so=Object.assign(soLayout(),{kind:'end'})}else if(canShop()&&inRect(p,m.shop)){btnDown('shop');K.shop=true;K.cart={};K.band=false}sfx('tap');return}
+ if(phoneOK()&&inRect(p,wallPhone())){K.wph=true;sfx('tap');return}
  if(tr||fade)return;
  if(K.edit){edDown(p,e);return}
  if(!NO_REG&&mode==='prep'&&save.phase!=='night'&&inRect(p,regBtn())){btnDown('reg');K.band=!K.band;sfx('tap');return}
  if(!NO_REG&&save.phase!=='night'&&p.y>=L.xY&&p.y<L.xY+L.xH&&(mode!=='prep'||K.band)){for(const b of menuBtns())if(inRect(p,b)){if(mode==='prep')openEditor(b.i);else chooseMenu(b.i);return}return}
  {const tc=tutClose();if(tc&&inRect(p,tc)){save.tut=99;persist();sfx('tap');toast('チュートリアルをとじたよ');return}}
  if(K.shop){phoneTap(p);return}
- if(canShop()&&inRect(p,shopBtn())){btnDown('shop');K.shop=true;K.cart={};K.band=false;sfx('tap');return}
  if(save.phase==='night'&&mode==='prep'){phoneTap(p);return}
  if(inRect(p,leverRect())){toggleMode();return}
  if(L.vat&&L.vat.tabsH)for(let i=0;i<save.vat.tiers.length;i++)if(inRect(p,tierTab(i))){save.vat.cur=i;persist();sfx('tap');return}
@@ -846,7 +846,7 @@ function drawTop(c){const x0=L.gx,w=L.gw,y0=L.tY,WR=winRect(),FR=hasFrame(),wx0=
  const sp=L.sound;c.fillStyle='#2b2f2d';c.beginPath();c.arc(sp.x,sp.y,sp.r,0,TAU);c.fill();c.strokeStyle='#6d7672';c.stroke();c.fillStyle='#e9dfc8';c.beginPath();c.moveTo(sp.x-7,sp.y-3);c.lineTo(sp.x-3,sp.y-3);c.lineTo(sp.x+2,sp.y-7);c.lineTo(sp.x+2,sp.y+7);c.lineTo(sp.x-3,sp.y+3);c.lineTo(sp.x-7,sp.y+3);c.fill();c.strokeStyle='#e9dfc8';c.lineWidth=1.6;
  if(save.sound){c.beginPath();c.arc(sp.x+3,sp.y,5,-.8,.8);c.stroke();c.beginPath();c.arc(sp.x+3,sp.y,8.5,-.8,.8);c.stroke()}else{c.beginPath();c.moveTo(sp.x+4,sp.y-4);c.lineTo(sp.x+10,sp.y+4);c.moveTo(sp.x+10,sp.y-4);c.lineTo(sp.x+4,sp.y+4);c.stroke()}
  c.textBaseline='alphabetic';
- if(cust)drawSpeech(c,wx0,wx1)}
+ if(cust)drawSpeech(c,wx0,Math.min(wx1,leverRect().x-4))}
 
 /* ---------- handover counter ---------- */
 /* ボタン板（C1〜C4）。押した瞬間だけへこんだ絵に切りかえる */
@@ -859,8 +859,24 @@ function plate(c,b,col,id,label,icon){const pr=btnPressed(id),im=IMG['v_'+(pr?{r
  if(ic)pdraw(c,icon,x0,yy-ic/2,ic,ic);c.textAlign='left';c.textBaseline='middle';if(col!=='cream'){c.lineWidth=2.5;c.strokeStyle='#2b1a10';c.strokeText(label,x0+(ic?ic+2:0),yy)}c.fillStyle=col==='cream'?'#3a2a1e':'#fff8e6';c.fillText(label,x0+(ic?ic+2:0),yy);c.textBaseline='alphabetic'}
 function regBtn(){return{x:L.gx+L.gw/2-60,y:L.kY+L.kH*.18,w:120,h:L.kH*.64}}
 function drawRegBtn(c){if(NO_REG||mode!=='prep'||tr||save.phase==='night'||K.edit)return;const b=regBtn(),n=menus().filter(Boolean).length,pulse=!menuReady()&&!K.band?.5+.5*Math.sin(T*5):0;plate(c,b,K.band?'red':'cream','reg',K.band?'登録をとじる':`お弁当登録 ${n}/${MENU_MAX}`);if(pulse){c.strokeStyle=`rgba(255,220,120,${pulse})`;c.lineWidth=3;c.beginPath();rr(c,b.x-2,b.y-2,b.w+4,b.h+4,10);c.stroke()}}
-function endBtn(){const sp=L.sound;return{x:L.gx+8,y:sp.y+sp.r+6,w:80,h:26}} // 営業中はいつでも左上に
-function drawEndBtn(c){if(tr||save.phase!=='day'||K.edit||K.shop)return;plate(c,endBtn(),'red','end','営業終了',IMG.v_c12)}
+/* かべのスマホ：買い物・営業終了はここから操作する */
+function wallPhone(){const y=L.tY+50,h=Math.round(clamp(L.kY+L.kH*.55-y,40,60)),w=Math.round(h*.62);return{x:L.gx+16,y,w,h}}
+const phoneOK=()=>save.day&&save.phase!=='night'&&!tr&&!fade&&!K.edit&&!K.shop&&!K.so&&!(B&&B.carry);
+function phoneMenu(){const w=Math.min(236,L.gw-70),h=Math.min(330,VH-L.tY-60),x=L.gx+(L.gw-w)/2,y=L.tY+46,bw=w-44,bx=x+22;return{x,y,w,h,shop:{x:bx,y:y+76,w:bw,h:48},end:{x:bx,y:y+138,w:bw,h:48},close:{x:bx,y:y+h-62,w:bw,h:34}}}
+function endBtn(){return phoneMenu().end}
+function phoneBody(c,x,y,w,h){const u=clamp(Math.round(w/14),1,3);c.fillStyle='rgba(0,0,0,.35)';c.fillRect(x+u*2,y+u*2,w,h);
+ c.fillStyle=INK;c.fillRect(x+u,y,w-2*u,h);c.fillRect(x,y+u,w,h-2*u);c.fillStyle='#34303a';c.fillRect(x+u,y+u,w-2*u,h-2*u);c.fillStyle='#4a4552';c.fillRect(x+u,y+u,w-2*u,u);c.fillRect(x+u,y+u,u,h-2*u);
+ const sx=x+u*2,sy=y+u*4,sw=w-u*4,sh=h-u*8;c.fillStyle='#0f1416';c.fillRect(sx-u*.5,sy-u*.5,sw+u,sh+u);c.fillStyle='#2f6b66';c.fillRect(sx,sy,sw,sh);c.fillStyle='#3f8a82';c.fillRect(sx,sy,sw,u*2);
+ c.fillStyle='#1d1a1f';c.fillRect(x+w/2-u*2,y+u*2,u*4,u);c.beginPath();c.arc(x+w/2,y+h-u*2,u*1.1,0,TAU);c.fill();return{sx,sy,sw,sh,u}}
+function drawEndBtn(c){if(!phoneOK())return;const r=wallPhone(),ring=save.phase==='day'&&save.today>=DAY_CUST-1;
+ c.save();c.imageSmoothingEnabled=false;c.fillStyle='#6b6f72';c.fillRect(r.x-4,r.y+r.h*.3,r.w+8,r.h*.4);c.fillStyle=INK;c.fillRect(r.x-4,r.y+r.h*.3,r.w+8,1.5);c.fillRect(r.x-4,r.y+r.h*.7-1.5,r.w+8,1.5);c.fillStyle='#c9ccc8';for(const xx of[r.x-2,r.x+r.w+1])c.fillRect(xx,r.y+r.h*.48,2,2); // かべの金具
+ const jig=ring?Math.sin(T*40)*(Math.sin(T*3)>.3?1.2:0):0;c.translate(jig,0);const S0=phoneBody(c,r.x,r.y,r.w,r.h);
+ const iz=Math.min(S0.sw*.62,S0.sh*.36),ix=S0.sx+(S0.sw-iz)/2;c.fillStyle='#6fb25a';c.fillRect(ix,S0.sy+S0.sh*.12,iz,iz);c.fillStyle='#c4553f';c.fillRect(ix,S0.sy+S0.sh*.56,iz,iz);
+ if(ok(IMG.v_c11))pdraw(c,IMG.v_c11,ix+1,S0.sy+S0.sh*.12+1,iz-2,iz-2);if(ok(IMG.v_c12))pdraw(c,IMG.v_c12,ix+1,S0.sy+S0.sh*.56+1,iz-2,iz-2);
+ if(Math.sin(T*4)>0){c.fillStyle='#7dff8a';c.fillRect(r.x+r.w-S0.u*3,r.y+S0.u*2,S0.u,S0.u)}c.restore()}
+function drawPhoneMenu(c){if(!K.wph)return;if(!phoneOK()){K.wph=false;return}const m=phoneMenu();c.fillStyle='rgba(20,22,40,.5)';c.fillRect(L.gx,0,L.gw,VH);c.save();c.imageSmoothingEnabled=false;const S0=phoneBody(c,m.x,m.y,m.w,m.h);
+ c.fillStyle='#e9f3ef';c.font=`800 15px ${FONT}`;c.textAlign='center';c.textBaseline='middle';c.fillText('ゾンビ弁当',m.x+m.w/2,S0.sy+20);c.font=`800 11px ${FONT}`;c.fillStyle='#bfe0d8';c.fillText(`${save.day}日目 ${clockText()}`,m.x+m.w/2,S0.sy+40);c.restore();
+ if(canShop())plate(c,m.shop,'green','shop','買い物',IMG.v_c11);if(save.phase==='day')plate(c,m.end,'red','end','営業終了',IMG.v_c12);plate(c,m.close,'cream','wclose','とじる')}
 // カウンターの下の空き帯（今後の機能を置く場所）。いまは木の棚板だけ
 function drawSpare(c){const y=L.xY,h=L.xH;c.fillStyle='#3a2c22';c.fillRect(L.gx,y,L.gw,h);c.fillStyle='#4a382b';for(let i=0;i<3;i++)c.fillRect(L.gx,y+h*(i+.5)/3-1,L.gw,2);c.fillStyle='rgba(0,0,0,.35)';c.fillRect(L.gx,y,L.gw,4);c.fillStyle='#241a14';c.fillRect(L.gx,y+h-3,L.gw,3);
  if(save.phase==='night'||NO_REG)return;const prep=mode==='prep',ms=menus();
@@ -1500,7 +1516,7 @@ function canShop(){return save.day&&save.phase!=='night'&&!tr&&!fade&&!K.edit&&!
 function goShopping(tot){save.money-=tot;const got=[];for(const id in K.cart){const n=K.cart[id];if(!n)continue;const r=RAWBY[id];if(r.direct)vatAdd(r.direct,r.yield*n);else save.raw[id]=(save.raw[id]||0)+n;got.push(`${r.name}×${n}`)}K.cart={};
  if(save.phase==='day')save.openSec=(save.openSec||0)+HOUR_SEC;else save.amH=(save.amH||0)+1;persist();sfx('chari');
  fade={t:0,text:'買い物に行ってきた',sub:`1時間すぎた…\n${got.join(' ')}\n-¥${tot.toLocaleString('ja-JP')}`}}
-function drawShopBtn(c){if(!canShop())return;plate(c,shopBtn(),'green','shop','買い物',IMG.v_c11)}
+function drawShopBtn(c){drawPhoneMenu(c)}
 function phoneTap(pt){const P=phoneLayout();
  for(const tb of P.tabs)if(inRect(pt,tb)){if(K.cat!==tb.i){K.cat=tb.i;sfx('tap')}return}
  for(const row of P.rows){if(inRect(pt,row.plus)){if(cartTotal()+row.r.price>save.money){toast('お金が足りない…');sfx('ng');return}K.cart[row.r.id]=(K.cart[row.r.id]||0)+1;sfx('tap');return}
@@ -1551,13 +1567,20 @@ function drawShutter(c){if(shut<=0)return;const WR=winRect(),wx0=WR.x0,wx1=WR.x1
  if(shut>=.99){const t=save.phase==='night'?'本日閉店':save.phase==='morning'?'仕込み中（開店前）':'仕込み中';c.font=`800 12px ${FONT}`;const tw=c.measureText(t).width+20;c.textAlign='center';c.fillStyle='#2b2f2d';c.fillRect(wx0+ww/2-tw/2,wy1-40,tw,20);c.fillStyle='#e9dfc8';c.textBaseline='middle';c.fillText(t,wx0+ww/2,wy1-29.5);c.textBaseline='alphabetic'}}
 
 /* ---- drawing: mode lever on the counter ---- */
-function leverRect(){return{x:L.gx+L.gw-76,y:L.kY+4,w:70,h:L.kH-10}}
-function drawLever(c){const r=leverRect(),night=save.phase==='night';if(ok(IMG.ui_play)&&ok(IMG.ui_pause)){const toSale=mode==='prep'||save.phase==='morning',im=toSale?IMG.ui_play:IMG.ui_pause,t=save.phase==='morning'?'開店！':mode==='prep'?'営業へ':'仕込みへ',pr=press&&press.kind==='lever'?2:0;
-  c.globalAlpha=night?.45:1;drawImgFit(c,im,r.x+r.w/2,r.y+r.h*.38+pr,r.w,r.h*.74);c.font=`800 11px ${FONT}`;c.textAlign='center';c.textBaseline='middle';c.lineWidth=3;c.strokeStyle='#1d1a16';c.strokeText(t,r.x+r.w/2,r.y+r.h*.88);c.fillStyle='#f3ead2';c.fillText(t,r.x+r.w/2,r.y+r.h*.88);c.textBaseline='alphabetic';c.globalAlpha=1;return}c.globalAlpha=night?.45:1;c.fillStyle='#3d4442';c.beginPath();rr(c,r.x,r.y,r.w,r.h,6);c.fill();c.strokeStyle=INK;c.lineWidth=1.5;c.stroke();
- const down=mode==='prep'?1:0,a=tr?(tr.to==='prep'?clamp(tr.t*2,0,1):1-clamp(tr.t*2,0,1)):down;
- const px=r.x+15,py=r.y+r.h/2;c.strokeStyle='#9aa29e';c.lineWidth=3;c.beginPath();c.moveTo(px,py);c.lineTo(px+Math.cos(-.9+a*1.8)*11,py+Math.sin(-.9+a*1.8)*11);c.stroke();
- c.fillStyle='#b8574b';c.beginPath();c.arc(px+Math.cos(-.9+a*1.8)*11,py+Math.sin(-.9+a*1.8)*11,4.5,0,TAU);c.fill();c.stroke();
- c.font=`800 10.5px ${FONT}`;c.textAlign='center';c.textBaseline='middle';c.fillStyle='#e9dfc8';c.fillText(save.phase==='morning'?'開店！':mode==='prep'?'営業へ':'仕込みへ',r.x+r.w*.63,py);c.textBaseline='alphabetic';c.globalAlpha=1}
+function leverRect(){const y=L.tY+56,h=Math.round(clamp(L.kY+L.kH*.62-y,46,66));return{x:L.gx+L.gw-52,y,w:42,h}}
+/* シャッターの操作盤（かべ付けの押しボタン箱）：▲で開けて営業、▼で閉めて仕込み */
+function drawLever(c){const r=leverRect(),night=save.phase==='night',toSale=mode==='prep'||save.phase==='morning',pr=press&&press.kind==='lever',u=Math.max(1,Math.round(r.w/21));
+ c.save();c.globalAlpha=night?.5:1;c.imageSmoothingEnabled=false;
+ c.fillStyle='rgba(0,0,0,.35)';c.fillRect(r.x+u*2,r.y+u*2,r.w,r.h); // かげ
+ c.fillStyle=INK;c.fillRect(r.x,r.y,r.w,r.h);c.fillStyle='#8d9394';c.fillRect(r.x+u,r.y+u,r.w-2*u,r.h-2*u);c.fillStyle='#b4babb';c.fillRect(r.x+u,r.y+u,r.w-2*u,u);c.fillRect(r.x+u,r.y+u,u,r.h-2*u);c.fillStyle='#5f6566';c.fillRect(r.x+u,r.y+r.h-2*u,r.w-2*u,u);c.fillRect(r.x+r.w-2*u,r.y+u,u,r.h-2*u);
+ for(let i=0;i<r.w-4*u;i+=u*4){c.fillStyle=(i/(u*4))%2?'#2a2a2a':'#e2bd2e';c.fillRect(r.x+2*u+i,r.y+2*u,Math.min(u*4,r.w-4*u-i),u*2)} // 警告テープ
+ c.fillStyle='#4a3a1e';c.fillRect(r.x+r.w-5*u,r.y+r.h-4*u,2*u,2*u);c.fillStyle='#c7a64a';c.fillRect(r.x+r.w-5*u,r.y+r.h-4*u,u,u); // かぎ穴
+ c.fillStyle='#7b8182';for(const[xx,yy]of[[r.x+2*u,r.y+r.h-3*u],[r.x+r.w-3*u,r.y+5*u]])c.fillRect(xx,yy,u,u);
+ const bR=Math.min(r.w*.26,(r.h-9*u)/4.6),cx=r.x+r.w/2-u,b1=r.y+5*u+bR*1.2,b2=r.y+r.h-4*u-bR*1.2,pulse=!night&&!tr&&Math.sin(T*5)>0;
+ const btn=(by,col,dark,up,lit,down)=>{c.fillStyle=INK;c.beginPath();c.arc(cx,by+u,bR+u,0,TAU);c.fill();c.fillStyle='#3a3d3e';c.beginPath();c.arc(cx,by+u,bR+u*.5,0,TAU);c.fill();const dy=down?u:0;c.fillStyle=dark;c.beginPath();c.arc(cx,by+dy,bR,0,TAU);c.fill();c.fillStyle=lit?col:dark;c.beginPath();c.arc(cx,by+dy-u*.6,bR*.82,0,TAU);c.fill();if(lit){c.fillStyle='rgba(255,255,255,.55)';c.fillRect(cx-bR*.45,by+dy-bR*.6,u*1.5,u*1.5)}
+  c.fillStyle=lit?'#fff8e6':'#d8d2c0';c.beginPath();const a=bR*.42,yy=by+dy-u*.6;if(up){c.moveTo(cx,yy-a);c.lineTo(cx+a,yy+a*.6);c.lineTo(cx-a,yy+a*.6)}else{c.moveTo(cx,yy+a);c.lineTo(cx+a,yy-a*.6);c.lineTo(cx-a,yy-a*.6)}c.fill()};
+ btn(b1,'#5fd16a','#2f6a35',true,toSale?pulse:false,pr&&toSale);btn(b2,'#ff5a48','#7a2a22',false,!toSale?pulse:false,pr&&!toSale);
+ const t=save.phase==='morning'?'開店！':mode==='prep'?'営業へ':'仕込みへ';c.font=`800 10.5px ${FONT}`;c.textAlign='center';c.textBaseline='middle';c.lineWidth=3;c.strokeStyle='#1d1a16';const ty=r.y+r.h+8;c.strokeText(t,r.x+r.w/2,ty);c.fillStyle='#f3ead2';c.fillText(t,r.x+r.w/2,ty);c.textBaseline='alphabetic';c.restore()}
 
 /* ---- drawing: kitchen (the flipped table) ---- */
 let kitCache=null,kitKey='';
