@@ -63,7 +63,7 @@ const CATN={staple:'主食',main:'主菜',side:'副菜'};
 const COLN={red:'赤いもの',green:'緑のもの',yellow:'黄色いもの',white:'白いもの',brown:'茶色いもの',orange:'オレンジ'};
 /* 料理のドット素材（真上から・透過PNG）。当たり判定は poly のまま、絵だけ差し替え
    fit: 縦横比を保って枠に収める / tile: 敷き詰め（ご飯など大きさが変わるもの） */
-const ASSET_V='20261213f'; // 素材を差し替えたら上げる（ホーム画面アプリの古いキャッシュ対策）
+const ASSET_V='20261213h'; // 素材を差し替えたら上げる（ホーム画面アプリの古いキャッシュ対策）
 const vurl=u=>u.startsWith('assets/')?u+'?v='+ASSET_V:u;
 const FOOD_IMG={rice:'assets/food/rice_grain.png',nori:'assets/food/nori.png',koifry:'assets/food/koifry.png',chikuwa:'assets/food/chikuwa.png',kinpira:'assets/food/kinpira.png',takuan:'assets/food/takuan.png',tartar:'assets/food/tartar.png',ume:'assets/food/ume.png'};
 const FOOD_FIT={rice:'grain'}; // grain：米粒の柄をドットのまま敷き詰める（ブロック状の継ぎ目なし）
@@ -215,6 +215,8 @@ const SFX={
  poko(){const t=AC.currentTime,f=vr(560,.08);tone('sine',f,f*1.35,t,.002,.07,.16);tone('sine',f*1.9,null,t+.04,.002,.05,.05)}, // トマト・梅：ポコッ
  sara(){const t=AC.currentTime;nz(t,.03,.16,.09,'bandpass',vr(5200),3800,.9)}, // 海苔：サラッ
  sakuv(){const t=AC.currentTime;nz(t,.002,.04,.2,'bandpass',vr(3600),2600,1.8);nz(t+.035,.002,.03,.12,'bandpass',vr(4600),null,1.8)}, // 野菜：サクッ
+ pera(){const t=AC.currentTime;nz(t,.004,.07,.12,'bandpass',vr(3000),5200,1.4)}, // 紙を折る
+ kasatt(){const t=AC.currentTime;nz(t,.002,.05,.26,'bandpass',vr(4200),null,1.6);nz(t+.06,.002,.07,.16,'bandpass',vr(3200),null,1.4);tone('sine',vr(700),520,t+.05,.003,.06,.05)}, // 包み終わり：カサッ
  kyu(){const t=AC.currentTime;nz(t,.01,.08,.14,'bandpass',2600,4200,2);tone('sine',vr(900),1300,t+.02,.004,.06,.05)},
  kansei(){const t=AC.currentTime;[784,988,1175,1568].forEach((f,i)=>tone('sine',f,null,t+i*.07,.004,.35,.07))}, // ぎっしり完成：やさしいチャイム
  su(){const t=AC.currentTime;nz(t,.06,.2,.16,'bandpass',800,4200,1.2)},
@@ -630,7 +632,7 @@ function update(dt){T+=dt;hintPulse=Math.max(0,hintPulse-dt);
   if(o.st==='drag'&&drag){[tx,ty]=dragPos();ts=.55*S}else if(o.st==='closing'&&B){tx=B.sx;ty=B.sy;ts=S*B.sc}else if(o.st==='on'&&B){tx=B.sx;ty=B.sy;ts=S*B.sc}
   if(!o.sx){o.sx=tx;o.sy=ty;o.sc=ts}const sp=o.st==='drag'?30:o.st==='closing'?24:14;o.sx=ease(o.sx,tx,sp,dt);o.sy=ease(o.sy,ty,sp,dt);o.sc=ease(o.sc,ts,o.st==='closing'?22:14,dt);
   if(o.st==='closing'&&B&&Math.hypot(o.sx-tx,o.sy-ty)<8&&Math.abs(o.sc-ts)<.06*S){o.st='on';o.sx=tx;o.sy=ty;o.sc=ts;if(o===lid){B.closed=true;sfx('kachi');landPop('パタン！')}else if(o===wrap){B.wrapped=true;sfx('kasa');landPop('キュッ！')}else{B.chop=true;sfx('karan');landPop('できあがり！')}}}
- if(B&&B.wrapping){B.wrapT+=dt/.85;if(B.wrapS<1&&B.wrapT>.42){B.wrapS=1;sfx('kasa')}if(B.wrapT>=1){B.wrapping=false;B.wrapT=0;B.wrapped=true;sfx('kyu');landPop('キュッ！')}}
+ if(B&&B.wrapping){B.wrapT+=dt/WRAP_T;const ws=B.wrapT>.7?3:B.wrapT>.5?2:B.wrapT>.2?1:0;if(ws>B.wrapS){B.wrapS=ws;sfx(ws===3?'pera':'kasa')}if(B.wrapT>=1){B.wrapping=false;B.wrapT=0;B.wrapped=true;sfx('kasatt');landPop('カサッ！')}}
  if(B&&!B.closed&&!B.fullDone&&inside().length>2&&fillRatio()>=.78){B.fullDone=true;sfx('kansei');floats.push({t:'ぎっしり！',x:B.sx,y:B.sy-40,life:1.1,c:1})}
  pops=pops.filter(p=>(p.life-=dt)>0);for(const p of pops){p.x+=p.vx*dt;p.y+=p.vy*dt}
  updateMode(dt);updateKitchen(dt);
@@ -657,7 +659,7 @@ function coinBounds(){const cs=cust.coins;if(!cs.length)return null;let x0=1e9,x
    ASSETS に画像パスを入れると、その部分を画像で描画する（空なら手描き）
    ゾンビ: ZOMBIES[].img = {idle:'', happy:'', hmm:''}
    食材: FOODS[].img / 食材の容器: FOODS[].binImg                        */
-const ASSETS={frame:'assets/shop_window.png',outside:'assets/street_background.png',tray:'assets/food_tray.png',kitchenPrep:'assets/kitchen_prep.png',table:'assets/worktop.png',box:'assets/bento_box.png',ui_play:'assets/ui/play.png',raw_kome:'assets/raw/kome.png',raw_koi:'assets/raw/koi.png',raw_chikuwa:'assets/raw/chikuwa.png',raw_gobou:'assets/raw/gobou.png',raw_nori:'assets/raw/nori.png',raw_tartar:'assets/raw/tartar.png',raw_takuan:'assets/raw/takuan.png',raw_ume:'assets/raw/ume.png',ck_konro:'assets/cook/stove.png',ck_fryer:'assets/cook/fryer.png',ck_pan:'assets/cook/frying_pan.png',ck_kama:'assets/cook/rice_cooker.png',ck_board:'assets/cook/cutting_board.png',burnt_koifry:'assets/burnt/koifry.png',burnt_chikuwa:'assets/burnt/chikuwa.png',hand_chop:'assets/hand/chop.png',hand_grab:'assets/hand/grab.png',hand_mix:'assets/hand/mix.png',statusbar:'assets/ui/statusbar.png',bubble:'assets/ui/bubble.png',ui_pause:'assets/ui/pause.png',ui_grid:'assets/ui/grid.png',ui_minus:'assets/ui/minus.png',ui_plus:'assets/ui/plus.png',ui_ok:'assets/ui/okb.png',ui_ng:'assets/ui/ng.png',lid:'assets/bento_lid.png',wpaper:'assets/wrap/paper.png',wband:'assets/wrap/band.png',wchop:'assets/wrap/chop.png',wfull:'assets/wrap/wrapped.png',chop:'assets/chopsticks.png',storage:'',kitchen:''};
+const ASSETS={w2paper:'assets/wrap2/paper.png',w2wrapped:'assets/wrap2/wrapped.png',w2tied:'assets/wrap2/tied.png',frame:'assets/shop_window.png',outside:'assets/street_background.png',tray:'assets/food_tray.png',kitchenPrep:'assets/kitchen_prep.png',table:'assets/worktop.png',box:'assets/bento_box.png',ui_play:'assets/ui/play.png',raw_kome:'assets/raw/kome.png',raw_koi:'assets/raw/koi.png',raw_chikuwa:'assets/raw/chikuwa.png',raw_gobou:'assets/raw/gobou.png',raw_nori:'assets/raw/nori.png',raw_tartar:'assets/raw/tartar.png',raw_takuan:'assets/raw/takuan.png',raw_ume:'assets/raw/ume.png',ck_konro:'assets/cook/stove.png',ck_fryer:'assets/cook/fryer.png',ck_pan:'assets/cook/frying_pan.png',ck_kama:'assets/cook/rice_cooker.png',ck_board:'assets/cook/cutting_board.png',burnt_koifry:'assets/burnt/koifry.png',burnt_chikuwa:'assets/burnt/chikuwa.png',hand_chop:'assets/hand/chop.png',hand_grab:'assets/hand/grab.png',hand_mix:'assets/hand/mix.png',statusbar:'assets/ui/statusbar.png',bubble:'assets/ui/bubble.png',ui_pause:'assets/ui/pause.png',ui_grid:'assets/ui/grid.png',ui_minus:'assets/ui/minus.png',ui_plus:'assets/ui/plus.png',ui_ok:'assets/ui/okb.png',ui_ng:'assets/ui/ng.png',lid:'assets/bento_lid.png',wchop:'assets/wrap/chop.png',chop:'assets/chopsticks.png',storage:'',kitchen:''};
 /* 窓枠素材の寸法（素材画像のピクセル）: 開口部 x ox0..ox1 / y oy0..bot, 上段(ひさし) 0..top, 下段(カウンター) bot..h */
 const FRAME={w:887,h:444,top:104,bot:343,ox0:78,ox1:807,oy0:30};
 /* 銀バット素材の9分割（素材ピクセル）: 左上の縁 l,t / 右下の縁 r,b。内側（床）に敷き詰めマスを置く */
@@ -882,23 +884,49 @@ function drawBoxBody(c,def,sc,bounce){const k=S*sc*(1+.03*Math.sin((1-bounce)*16
  boxPath(c,def,0);c.fillStyle=def.in;c.fill();c.strokeStyle=def.rim2;c.lineWidth=3;c.stroke();
  c.save();boxPath(c,def,0);c.clip();c.fillStyle='rgba(90,60,30,.08)';c.translate(0,-8);boxPath(c,def,0);c.restore();return k}
 /* 包み紙は箱と同じ外寸・位置に描く（拡大縮小やずれなし）。wp＝折り込みの進み具合 0→1 */
-function wrapRect(def){const r=boxImgRect(def),W=WRAPIMG,w=r.w*W.w/BOXIMG.w,h=r.h*(W.h/BOXIMG.h)*1.01;return{x:-w/2,y:r.y+(r.h-h)/2,w,h,sx:w/W.w,sy:h/W.h}}
-function drawWrapBand(c,def){if(!ok(IMG.wband))return;const p=wrapRect(def),[b0,b1]=WRAPIMG.band;pdraw(c,IMG.wband,p.x+b0*p.sx,p.y,(b1-b0)*p.sx,p.h)}
-function drawWrapChop(c,def){if(!ok(IMG.wchop))return;const p=wrapRect(def),[x,y,w,h]=WRAPIMG.chop;pdraw(c,IMG.wchop,p.x+x*p.sx,p.y+y*p.sy,w*p.sx,h*p.sy)}
-function drawWrapPaper(c,def,wp){const p=wrapRect(def),im=IMG.wpaper,W=WRAPIMG.w;if(!ok(im))return;const e=t=>1-Math.pow(1-clamp(t,0,1),3);
- const lp=e(wp/.55),rp=e((wp-.4)/.55);
- // 左から：左半分の紙が箱の左端を軸に倒れ込む → 右から：右半分が重なる
- if(lp>0){const w=p.w/2*lp;pdraw(c,im,0,0,W/2,WRAPIMG.h,p.x,p.y,w,p.h);if(lp<1){c.fillStyle='rgba(90,50,30,.25)';c.fillRect(p.x+w-3,p.y+4,3,p.h-8)}}
- if(rp>0){const w=p.w/2*rp;c.save();c.shadowColor='rgba(80,45,20,.3)';c.shadowBlur=6;pdraw(c,im,W/2,0,W/2,WRAPIMG.h,p.x+p.w-w,p.y,w,p.h);c.restore()}}
+/* ---------- 包装：ロゴ入りの包み紙 ----------
+   ① ふた → ② 箱の下に紙が広がる → ③ 奥と手前を折る → ④ 左右を折る → ⑤ ロゴが真ん中の完成形。全部で約1.2秒。
+   紙・完成形は箱の外寸（boxImgRect）と同じ中心・同じ大きさに描くので、包む前後で箱がずれたり大きくなったりしない */
+const WRAP2={paper:[449,390],wrapped:[360,270],tied:[357,303,46],flap:[40,14,370,86]}; // tied の3つ目＝上のちょうちょ結びの高さ
+const WRAP_T=1.2;
+function wrapBox(def){const r=boxImgRect(def);return{x:r.x-r.w*.015,y:r.y+r.h*.01,w:r.w*1.03,h:r.h*.99}}
+function paperRect(def){const r=boxImgRect(def),w=r.w*1.36,h=r.h*1.36;return{x:-w/2,y:r.y+r.h/2-h/2,w,h,r}}
+const eo=t=>{t=clamp(t,0,1);return 1-Math.pow(1-t,3)};
+// 進み具合 wp(0→1) を工程ごとに分ける
+function wrapPhase(wp){return{spread:eo(wp/.2),tb:clamp((wp-.2)/.3,0,1),lr:clamp((wp-.52)/.33,0,1),done:clamp((wp-.88)/.12,0,1)}}
+// 箱の下に敷かれた紙（まだ折っていない部分だけ）
+function drawWrapUnder(c,def,wp){const im=IMG.w2paper;if(!ok(im))return;const P=paperRect(def),r=P.r,ph=wrapPhase(wp);if(ph.done>=1)return;
+ const s=.55+.45*ph.spread,mT=(r.y-P.y),mB=(P.y+P.h-(r.y+r.h)),mL=r.x-P.x,mR=P.x+P.w-(r.x+r.w);
+ const top=ph.tb<.5?mT*(1-ph.tb*2):0,bot=ph.tb<.5?mB*(1-ph.tb*2):0,lef=ph.lr<.5?mL*(1-ph.lr*2):0,rig=ph.lr<.5?mR*(1-ph.lr*2):0;
+ c.save();c.globalAlpha=Math.min(1,ph.spread*1.6);c.translate(0,r.y+r.h/2);c.scale(s,s);c.rotate((1-ph.spread)*-.18);c.translate(0,-(r.y+r.h/2));
+ c.beginPath();c.rect(r.x-lef,r.y-top,r.w+lef+rig,r.h+top+bot);c.clip();c.fillStyle='rgba(40,25,15,.25)';c.fillRect(P.x+3,P.y+5,P.w,P.h);pdraw(c,im,P.x,P.y,P.w,P.h);c.restore()}
+// 折り返しの紙（立ち上がり→箱の上に倒れる）
+function flapPiece(c,x,y,w,h,under){const im=IMG.w2paper,[fx,fy,fw,fh]=WRAP2.flap;if(w<=.5||h<=.5)return;pdraw(c,im,fx,fy,fw,fh,x,y,w,h);if(under){c.fillStyle='rgba(120,95,70,.07)';c.fillRect(x,y,w,h)}c.strokeStyle='rgba(70,45,30,.7)';c.lineWidth=1.2;c.strokeRect(x+.5,y+.5,w-1,h-1)}
+function clipWrap(c,def){const b=wrapBox(def),rr0=Math.min(b.w,b.h)*.16;c.beginPath();rr(c,b.x,b.y,b.w,b.h,rr0);c.clip()}
+function drawWrapFolds(c,def,wp){if(!ok(IMG.w2paper))return;const P=paperRect(def),r=P.r,ph=wrapPhase(wp),mT=r.y-P.y,mL=r.x-P.x;
+ if(ph.done>0){drawWrapped(c,def,false,ph.done);if(ph.done>=1)return}
+ c.save();c.globalAlpha=1-ph.done;
+ // 奥と手前
+ if(ph.tb>0){const t=ph.tb;if(t<.5){const k=1-t*2;flapPiece(c,r.x,r.y-mT*k,r.w,mT*k,false);flapPiece(c,r.x,r.y+r.h,r.w,mT*k,false)}
+  else{const d=r.h*.52*eo((t-.5)*2);c.save();clipWrap(c,def);c.shadowColor='rgba(60,35,20,.3)';c.shadowBlur=5;flapPiece(c,r.x+2,r.y,r.w-4,d,true);flapPiece(c,r.x+2,r.y+r.h-d,r.w-4,d,true);c.restore()}}
+ // 左右
+ if(ph.lr>0){const t=ph.lr;if(t<.5){const k=1-t*2;flapPiece(c,r.x-mL*k,r.y,mL*k,r.h,false);flapPiece(c,r.x+r.w,r.y,mL*k,r.h,false)}
+  else{const d=r.w*.5*eo((t-.5)*2);c.save();clipWrap(c,def);c.shadowColor='rgba(60,35,20,.35)';c.shadowBlur=6;flapPiece(c,r.x,r.y,d,r.h,true);flapPiece(c,r.x+r.w-d,r.y,d,r.h,true);c.restore()}}
+ c.restore()}
+// 完成形（ロゴが真ん中）。chop＝ひもで結んで割り箸を添えた形
+function drawWrapped(c,def,chop,a=1){const B2=wrapBox(def);c.save();c.globalAlpha=a;
+ if(chop&&ok(IMG.w2tied)){const[w,h,bow]=WRAP2.tied,sy=B2.h/(h-bow);pdraw(c,IMG.w2tied,B2.x,B2.y-bow*sy,B2.w,h*sy);drawWrapChop(c,def)}
+ else if(ok(IMG.w2wrapped))pdraw(c,IMG.w2wrapped,B2.x,B2.y,B2.w,B2.h);c.restore()}
+function drawWrapChop(c,def){if(!ok(IMG.wchop))return;const B2=wrapBox(def),w=B2.w*.62,h=w*90/538;c.save();c.translate(B2.x+B2.w*.5,B2.y+B2.h*.8);c.rotate(-.06);pdraw(c,IMG.wchop,-w/2,-h/2,w,h);c.restore()}
 function drawLidShape(c,def,wrapped,chop,wp){if(ok(IMG.lid)){const r=boxImgRect(def);
-  if(!wrapped||!ok(IMG.wpaper))draw9(c,IMG.lid,LIDIMG,r.x,r.y,r.w,r.h,r.k);
-  if(wrapped&&ok(IMG.wpaper)){drawWrapPaper(c,def,1);if(chop)drawWrapChop(c,def);drawWrapBand(c,def)}
-  else if(wp>0)drawWrapPaper(c,def,wp);
+  if(!wrapped||!ok(IMG.w2wrapped))draw9(c,IMG.lid,LIDIMG,r.x,r.y,r.w,r.h,r.k);
+  if(wrapped&&ok(IMG.w2wrapped))drawWrapped(c,def,chop);
+  else if(wp>0)drawWrapFolds(c,def,wp);
   return}boxPath(c,def,12);c.fillStyle=def.lid;c.fill();c.strokeStyle=INK;c.lineWidth=2.5;c.stroke();boxPath(c,def,3);c.strokeStyle=def.lid2;c.lineWidth=3;c.stroke();
  c.fillStyle='#e9dfc8';c.beginPath();c.arc(0,0,34,0,TAU);c.fill();c.strokeStyle=INK;c.lineWidth=2;c.stroke();c.fillStyle='#94b384';c.beginPath();c.arc(0,2,24,0,TAU);c.fill();c.fillStyle=INK;c.beginPath();c.arc(-8,0,4,0,TAU);c.arc(9,1,3,0,TAU);c.fill();c.strokeStyle=INK;c.lineWidth=2;c.beginPath();c.arc(0,9,6,.2,Math.PI-.2);c.stroke();
  if(wrapped){c.save();boxPath(c,def,12);c.clip();c.fillStyle='#e6dcc5';c.fillRect(-58,-200,116,400);c.fillStyle='#b8574b';c.fillRect(-58,-200,5,400);c.fillRect(53,-200,5,400);c.fillStyle='#6b5a86';c.font=`800 20px ${FONT}`;c.textAlign='center';c.save();c.rotate(-Math.PI/2);c.fillText('ゾンビ弁当',0,7);c.restore();c.restore()}
  if(chop){c.save();c.rotate(-.5);c.fillStyle='#d9c9a6';c.strokeStyle=INK;c.lineWidth=1.5;c.beginPath();rr(c,-110,-12,220,24,3);c.fill();c.stroke();c.fillStyle='#b8574b';c.fillRect(-30,-12,60,24);c.restore()}}
-function drawWrapIcon(c){if(ok(IMG.wfull)){drawImgFit(c,IMG.wfull,0,0,44,34);return}c.fillStyle='#e6dcc5';c.strokeStyle=INK;c.lineWidth=1.5;c.beginPath();c.moveTo(-14,-16);c.lineTo(10,-16);c.lineTo(14,-12);c.lineTo(14,14);c.lineTo(-14,14);c.closePath();c.fill();c.stroke();c.fillStyle='#b8574b';c.fillRect(-14,-16,3,30);c.fillStyle='#6b5a86';c.fillRect(-4,-6,10,10)}
+function drawWrapIcon(c){if(ok(IMG.w2paper)){c.save();c.rotate(-.1);drawImgFit(c,IMG.w2paper,0,0,42,38);c.restore();return}c.fillStyle='#e6dcc5';c.strokeStyle=INK;c.lineWidth=1.5;c.beginPath();c.moveTo(-14,-16);c.lineTo(10,-16);c.lineTo(14,-12);c.lineTo(14,14);c.lineTo(-14,14);c.closePath();c.fill();c.stroke();c.fillStyle='#b8574b';c.fillRect(-14,-16,3,30);c.fillStyle='#6b5a86';c.fillRect(-4,-6,10,10)}
 function drawChopIcon(c){if(ok(IMG.chop)){drawImgFit(c,IMG.chop,0,0,40,40);return}c.save();c.rotate(-.6);c.fillStyle='#d9c9a6';c.strokeStyle=INK;c.lineWidth=1.5;c.beginPath();rr(c,-22,-5,44,10,2);c.fill();c.stroke();c.fillStyle='#b8574b';c.fillRect(-6,-5,12,10);c.restore()}
 function drawWork(c){drawTable(c);
  // left station: stacked empty containers
@@ -911,7 +939,7 @@ function drawWork(c){drawTable(c);
  if(wrap.st==='tool'){const s=L.slots.wrap;c.save();c.translate(wrap.sx||s.x,(wrap.sy||s.y)-8);c.scale(L.colW/58,L.colW/58);drawWrapIcon(c);c.restore()}
  if(chop.st==='tool'){const s=L.slots.chop;c.save();c.translate(chop.sx||s.x,(chop.sy||s.y)-8);c.scale(L.colW/62,L.colW/62);drawChopIcon(c);c.restore()}
  // main box
- if(B&&!B.carry&&!B.handed){c.save();c.translate(B.sx,B.sy);drawBoxBody(c,B.def,B.sc,B.bounce);c.restore();
+ if(B&&!B.carry&&!B.handed){if(B.wrapping){c.save();c.translate(B.sx,B.sy);c.scale(S*B.sc,S*B.sc);drawWrapUnder(c,B.def,B.wrapT);c.restore()}c.save();c.translate(B.sx,B.sy);drawBoxBody(c,B.def,B.sc,B.bounce);c.restore();
   if(!B.closed||lid.st==='closing'||lid.st==='show'){drawItems(c);drawBaran(c)}
   if(lid.st==='show'&&B.show)drawShow(c)
   if(drag&&drag.kind==='item'&&drag.over){const it=drag.it;let pos=null;if(drag.ok)pos=toBox(...dragPos());else if(drag.snap)pos=drag.snap;
@@ -1431,9 +1459,9 @@ function draw(){const c=X;c.setTransform(DPR,0,0,DPR,0,0);c.fillStyle='#2b2333';
  if(drag){if(drag.kind==='item')drawItem(c,drag.it,true);
   else if(drag.kind==='box'&&B){c.save();c.translate(B.sx,B.sy);c.shadowColor='rgba(0,0,0,.3)';drawBoxBody(c,B.def,B.sc,0);drawLidShape(c,B.def,B.wrapped,B.chop);c.restore()}}
  if(lid.st==='drag'||lid.st==='closing'){c.save();c.translate(lid.sx,lid.sy);c.scale(lid.sc,lid.sc);c.shadowColor='rgba(60,30,10,.35)';c.shadowBlur=14;c.shadowOffsetY=10;drawLidShape(c,B?B.def:BOXES[0],false);c.restore()}
- if(wrap.st==='drag'&&ok(IMG.wpaper)){c.save();c.translate(wrap.sx,wrap.sy);c.scale(wrap.sc*.7,wrap.sc*.7);c.rotate(-.12);const p=wrapRect(B?B.def:BOXES[0]);c.globalAlpha=.95;pdraw(c,IMG.wpaper,p.x,p.y,p.w,p.h);c.restore()}
+ if(wrap.st==='drag'&&ok(IMG.w2paper)){c.save();c.translate(wrap.sx,wrap.sy);c.scale(wrap.sc*.6,wrap.sc*.6);c.rotate(-.12);const p=paperRect(B?B.def:BOXES[0]);pdraw(c,IMG.w2paper,p.x,p.y-p.r.y-p.r.h/2,p.w,p.h);c.restore()}
  else if(wrap.st==='drag'||wrap.st==='closing'){c.save();c.translate(wrap.sx,wrap.sy);const k=wrap.sc;c.scale(k,k);c.save();if(B){boxPath(c,B.def,12);c.clip()}c.fillStyle='#e6dcc5';c.fillRect(-58,-200,116,400);c.fillStyle='#b8574b';c.fillRect(-58,-200,5,400);c.fillRect(53,-200,5,400);c.restore();c.restore()}
- if((chop.st==='drag'||chop.st==='closing')&&ok(IMG.wchop)){c.save();c.translate(chop.sx,chop.sy);c.scale(chop.sc,chop.sc);drawWrapChop(c,B?B.def:BOXES[0]);if(chop.st==='closing'&&B&&Math.hypot(chop.sx-B.sx,chop.sy-B.sy)<30)drawWrapBand(c,B.def);c.restore()}
+ if((chop.st==='drag'||chop.st==='closing')&&ok(IMG.wchop)){c.save();c.translate(chop.sx,chop.sy);c.scale(chop.sc,chop.sc);drawWrapChop(c,B?B.def:BOXES[0]);c.restore()}
  else if(chop.st==='drag'||chop.st==='closing'){c.save();c.translate(chop.sx,chop.sy);c.scale(chop.sc,chop.sc);c.rotate(-.5);c.fillStyle='#d9c9a6';c.strokeStyle=INK;c.lineWidth=1.5;c.beginPath();rr(c,-110,-12,220,24,3);c.fill();c.stroke();c.fillStyle='#b8574b';c.fillRect(-30,-12,60,24);c.restore()}
  if(B&&B.handed){c.save();c.translate(B.sx,B.sy);drawBoxBody(c,B.def,B.sc,0);drawLidShape(c,B.def,B.wrapped,B.chop);c.restore()}
  for(const p of parts){c.globalAlpha=clamp(p.life/.7,0,1);c.fillStyle=p.col;if(p.kind==='puff'){c.beginPath();c.arc(p.x,p.y,4+(1-p.life)*6,0,TAU);c.fill();continue}const s=3*p.life+1;c.beginPath();c.moveTo(p.x,p.y-s*2);c.lineTo(p.x+s*.6,p.y);c.lineTo(p.x,p.y+s*2);c.lineTo(p.x-s*.6,p.y);c.closePath();c.fill();c.beginPath();c.moveTo(p.x-s*2,p.y);c.lineTo(p.x,p.y+s*.6);c.lineTo(p.x+s*2,p.y);c.lineTo(p.x,p.y-s*.6);c.fill()}c.globalAlpha=1;
