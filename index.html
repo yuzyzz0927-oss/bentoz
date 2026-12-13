@@ -423,7 +423,6 @@ function tapToBox(food,from){const base=FOOD[food];if(!B||B.closed)return false;
   if(n.e.half&&n.s>1){const o=inside().find(o=>o.f.half);if(o){o.mori=n.s-2;moriUp(o);if(done){o.glow=1;fx()}return true}}
   const f=n.e.half&&B.def.riceArt?riceVar(n.e.rv||'ume',1):fOfEntry(n.e,B.def),[x,y]=exy(n.e,f),rot=f.rv?0:n.e.r,it={f,x,y,rot,sx:from.x,sy:from.y,sr:rot,sc:.4,st:'box',bounce:0,glow:0,wob:0,alpha:1,seq:++plateSeq,manual:true};items.push(it);sfx('lift');
   setTimeout(()=>{it.bounce=1;sfx(it.f.snd);if(done&&B){it.glow=1;sparkle(it);fx()}},200);return true}
- if(mode==='sale'&&!K.edit&&menus().some(Boolean)){B.msg='上の帯からお弁当をえらんでね';return false}
  if(food==='rice'&&B.def.riceArt){const sel=K.riceSel||'ume',o=inside().find(o=>o.f.rv); // 同じ種類をもう一度＝大盛り→特盛り→普通、ちがう種類＝種類だけ変える
   if(o){if(o.f.rv!==sel){setRice(o,riceVar(sel,(o.mori||0)+1));o.bounce=1;sfx('kasa');return true}if((o.mori||0)>=2){if(!K.edit)return false;o.mori=0;setRice(o,riceVar(sel,1));o.bounce=1;sfx('pofu');return true}moriUp(o);return true}
   const f=riceVar(sel,1),it={f,x:f.home,y:f.homeY,rot:0,sx:from.x,sy:from.y,sr:0,sc:.4,st:'box',bounce:0,glow:0,wob:0,alpha:1};items.push(it);sfx('lift');setTimeout(()=>{it.bounce=1;sfx(it.f.snd);sparkle(it)},200);return true}
@@ -566,7 +565,7 @@ function startDrag(p){const pr=press;press=null;const lift=pr.touch?touchLift():
  if(pr.kind==='stn'){const s=pr.s;if(s.state!=='done')return;const food=recOf(s).food,f=FOOD[food];s.left--;if(s.left<=0){s.state='empty';s.rec=null;s.prog=0;s.over=0}saveCook();sfx('pick');
   const it={f,x:0,y:0,rot:0,sx:p.x,sy:p.y,sr:0,sc:.4,st:'drag',bounce:0,glow:0,wob:0,alpha:1,piece:{f:food,r:0},stn:s,stnFood:food};items.push(it);
   drag={kind:'item',it,id:pr.id,x:p.x,y:p.y,ox:0,oy:-lift,from:'stn'};updateDragValid();return}
- if(pr.kind==='vat'&&mode==='sale'&&B&&(B.menu!=null||menus().some(Boolean))){tapAction(pr);return}
+ if(pr.kind==='vat'&&mode==='sale'&&B&&B.menu!=null){tapAction(pr);return} // 帯でえらんだ時だけ順番どおり。えらばなければ自由に盛れる（オリジナル）
  if(pr.kind==='vat'){const pc=pr.pc;const rc=pieceRect(pc);vatRemove(pc);const base=FOOD[pc.f];const useBox=mode==='sale'&&B&&!B.closed;
   const f=(useBox&&halfOf(base,B.def))||base,it={f,x:0,y:0,rot:0,sx:rc.x+rc.w/2,sy:rc.y+rc.h/2,sr:0,sc:.4,st:'drag',bounce:0,glow:0,wob:0,alpha:1,piece:pc};items.push(it);
   drag={kind:'item',it,id:pr.id,x:p.x,y:p.y,ox:0,oy:-lift,from:'vat'};sfx('lift');updateDragValid();return}
@@ -664,7 +663,7 @@ function handOver(){if(!cust||!(cust.state==='wait'||cust.state==='hmm')){toast(
  if(!inside().length){cust.state='hmm';cust.t=0;cust.say='からっぽだぞぉ……';sfx('voice',cust.z.voice);return}
  const res=evalOrder(cust.order),rate=res.filter(r=>r.ok).length/res.length;
  B.handed=true;sfx('su');persist();const fr=fillRatio(),fav=inside().some(i=>i.f.id===cust.z.fav);
- const bt=B.show?B.show.bt:beauty(),liked=!!bt[cust.z.like];const bonus=[];if(bt.irodori)bonus.push(['いろどり◎',60]);if(bt.gissiri)bonus.push(['ぎっしり！',60]);if(bt.shikiri)bonus.push(['仕切り◎',30]);if(bt.topping)bonus.push(['一工夫',20]);if(liked)bonus.push(['大好き！',100]);
+ const bt=B.show?B.show.bt:beauty(),liked=!!bt[cust.z.like];const bonus=[];if(B.orig)bonus.push(['オリジナル',50]);if(bt.irodori)bonus.push(['いろどり◎',60]);if(bt.gissiri)bonus.push(['ぎっしり！',60]);if(bt.shikiri)bonus.push(['仕切り◎',30]);if(bt.topping)bonus.push(['一工夫',20]);if(liked)bonus.push(['大好き！',100]);
  let pay=(120+inside().reduce((s,i)=>s+i.f.price*(1+(i.mori||0)),0)+Math.round(fr*150)+(fav?80:0)+(B.chop?20:0)+bonus.reduce((a,b)=>a+b[1],0))*(easyStage()?.8+.2*rate:.5+.5*rate);
  bonus.forEach((b,i)=>setTimeout(()=>floats.push({t:`${b[0]} +¥${b[1]}`,x:L.gx+L.gw*.62,y:L.kY-10-i*4,life:1.6}),300+i*260));cust.liked=liked;pay=Math.round(pay/10)*10;cust.pay=pay;
  cust.mood=rate>=1?'good':'meh';cust.sat=Math.round(rate*100);cust.state='happy';cust.t=0;
@@ -684,6 +683,7 @@ function sparkle(it){const[sx,sy]=[it.sx,it.sy];for(let i=0;i<7;i++){const a=Mat
 function ease(cur,tgt,k,dt){return cur+(tgt-cur)*Math.min(1,k*dt)}
 function update(dt){T+=dt;hintPulse=Math.max(0,hintPulse-dt);
  // box
+ if(B&&mode==='sale'&&!K.edit&&B.menu==null&&!B.orig&&!B.handed&&inside().length){B.orig=1;floats.push({t:'オリジナル弁当！',x:B.sx,y:B.sy-30,life:1.3,c:1});sfx('ding')} // 帯をえらばず自由に盛った＝オリジナル
  if(B){let tx=L.bx,ty=L.by,ts=1;if(B.carry&&drag){[tx,ty]=dragPos();ts=.5}if(B.handed){tx=cust?cust.x:L.bx;ty=L.kY+L.kH*.4;ts=.3}
   B.sx=ease(B.sx,tx,B.carry?24:12,dt);B.sy=ease(B.sy,ty,B.carry?24:12,dt);B.sc=ease(B.sc,ts,10,dt);B.bounce=Math.max(0,B.bounce-dt*2.5);
   if(B.handed&&Math.abs(B.sx-tx)<4&&Math.abs(B.sy-ty)<4&&!cust.holding){cust.holding=true;B=null;items=[];lid.st='tool';wrap.st='tool';chop.st='tool';chop.sx=L.slots.chop.x;chop.sy=L.slots.chop.y;lid.sx=L.slots.lid.x;lid.sy=L.slots.lid.y;wrap.sx=L.slots.wrap.x;wrap.sy=L.slots.wrap.y}}
@@ -1082,7 +1082,7 @@ function drawItem(c,it,lifted){c.save();c.globalAlpha=it.alpha;c.translate(it.sx
  if(it.glow>0){path(c,it.f.poly);c.strokeStyle=`rgba(255,250,215,${it.glow*.9})`;c.lineWidth=4/(S*it.sc);c.stroke()}
  c.restore()}
 function drawHint(c){let t='';if(!cust||cust.state==='walkin')t='お客さんが来るよ…';else if(cust.state==='happy'||cust.state==='pay')t='お代はカウンターにたまるよ（タップでまとめて回収）';else if(cust.state==='leave')t='ありがとうございました！';else if(!B)t='左の容器をタップして、お弁当箱を出そう';else if(!B.closed&&!inside().length)t='下のバットの料理をタップして詰めよう';else if(!B.closed){const done=evalOrder(cust.order).every(r=>r.ok);t=done?'注文クリア！ 右のふたをのせよう':'伝票をみながら詰めよう'}else if(B.closed&&!B.handed)t=(cust.order.c.some(c=>c.k==='wrap')&&!B.wrapped?'包みをのせて、':'')+'お弁当をカウンターまでドラッグ！';
- {const n=menuNext();if(n&&!B.closed&&cust&&(cust.state==='wait'||cust.state==='hmm'))t=n.e?`「${n.m.name}」 次は ${FOOD[n.e.id].name}（${n.i+1}/${n.ord.length}）`:'できあがり！ 右のふたをのせよう';else if(B&&B.menu==null&&!B.closed&&!inside().length&&menus().some(Boolean)&&cust&&cust.state==='wait')t='注文を見て、上の帯からお弁当をえらぼう'}
+ {const n=menuNext();if(n&&!B.closed&&cust&&(cust.state==='wait'||cust.state==='hmm'))t=n.e?`「${n.m.name}」 次は ${FOOD[n.e.id].name}（${n.i+1}/${n.ord.length}）`:'できあがり！ 右のふたをのせよう';else if(B&&B.menu==null&&!B.closed&&!inside().length&&menus().some(Boolean)&&cust&&cust.state==='wait')t='上の帯からえらぶか、自由に詰めてオリジナル弁当！'}
  if(!t)return;c.font=`800 10.5px ${FONT}`;c.textAlign='center';c.textBaseline='middle';c.fillStyle=hintPulse>0?'#fff3c8':'#e3e8e5';c.fillText(t,L.gx+L.gw/2,L.wY+L.wH-L.lip/2);c.textBaseline='alphabetic'}
 
 /* ---------- drawing: ingredient storage ---------- */
