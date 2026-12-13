@@ -401,7 +401,8 @@ function smartPlace1(f){if(!B)return null;const b=B.def,rice=inside().find(i=>i.
    save.menu[i]={name,its:[{id,x,y,r,half,sk}]}。タップ順は menuOrder（ご飯→主菜→副菜→下に敷く物、同じ料理は続けて） */
 const MENU_MAX=3;
 const menus=()=>{if(!save.menu)save.menu=[];if(!save.menuFix){save.menuFix=1;save.menu=save.menu.map(m=>m&&m.its&&m.its.some(e=>e.half&&!e.rv)?null:m)}return save.menu}; // 小判箱より前の登録（ご飯の種類なし）は位置が合わないので消す
-const menuReady=()=>menus().filter(Boolean).length>=MENU_MAX;
+const NO_REG=true; // お弁当登録なし：毎回自由に盛る（登録の仕組みは残してあるので false で元にもどる）
+const menuReady=()=>NO_REG||menus().filter(Boolean).length>=MENU_MAX;
 const boxMode=()=>mode==='sale'||!!K.edit;
 function menuName(its){const ids=[...new Set(its.map(i=>i.id))],mains=ids.filter(id=>FOOD[id].cat==='main');return(mains.length?mains.map(id=>FOOD[id].name).join(''):(ids.filter(id=>id!=='rice').map(id=>FOOD[id].name)[0]||'ごはん'))+'弁当'}
 function menuOrder(its){const rank=i=>{const f=FOOD[i.id];return f.cat==='staple'?0:f.layer==='under'?3:f.cat==='main'?1:2},first={};its.forEach((i,k)=>{if(!(i.id in first))first[i.id]=k});return its.map((_,k)=>k).filter(k=>FOOD[its[k].id].cat!=='deco').sort((a,b)=>rank(its[a])-rank(its[b])||first[its[a].id]-first[its[b].id]||a-b)} // バランはタップ順に入れない
@@ -532,8 +533,8 @@ cv.addEventListener('pointerdown',e=>{e.preventDefault();au();const p=ptr(e);
  if(!tr&&!K.edit&&!K.shop&&save.phase==='day'&&inRect(p,endBtn())){btnDown('end');K.so=Object.assign(soLayout(),{kind:'end'});sfx('tap');return}
  if(tr||fade)return;
  if(K.edit){edDown(p,e);return}
- if(mode==='prep'&&save.phase!=='night'&&inRect(p,regBtn())){btnDown('reg');K.band=!K.band;sfx('tap');return}
- if(save.phase!=='night'&&p.y>=L.xY&&p.y<L.xY+L.xH&&(mode!=='prep'||K.band)){for(const b of menuBtns())if(inRect(p,b)){if(mode==='prep')openEditor(b.i);else chooseMenu(b.i);return}return}
+ if(!NO_REG&&mode==='prep'&&save.phase!=='night'&&inRect(p,regBtn())){btnDown('reg');K.band=!K.band;sfx('tap');return}
+ if(!NO_REG&&save.phase!=='night'&&p.y>=L.xY&&p.y<L.xY+L.xH&&(mode!=='prep'||K.band)){for(const b of menuBtns())if(inRect(p,b)){if(mode==='prep')openEditor(b.i);else chooseMenu(b.i);return}return}
  {const tc=tutClose();if(tc&&inRect(p,tc)){save.tut=99;persist();sfx('tap');toast('チュートリアルをとじたよ');return}}
  if(K.shop){phoneTap(p);return}
  if(canShop()&&inRect(p,shopBtn())){btnDown('shop');K.shop=true;K.cart={};K.band=false;sfx('tap');return}
@@ -688,7 +689,7 @@ function sparkle(it){const[sx,sy]=[it.sx,it.sy];for(let i=0;i<7;i++){const a=Mat
 function ease(cur,tgt,k,dt){return cur+(tgt-cur)*Math.min(1,k*dt)}
 function update(dt){T+=dt;hintPulse=Math.max(0,hintPulse-dt);
  // box
- if(B&&mode==='sale'&&!K.edit&&B.menu==null&&!B.orig&&!B.handed&&inside().length){B.orig=1;floats.push({t:'オリジナル弁当！',x:B.sx,y:B.sy-30,life:1.3,c:1});sfx('ding')} // 帯をえらばず自由に盛った＝オリジナル
+ if(!NO_REG&&B&&mode==='sale'&&!K.edit&&B.menu==null&&!B.orig&&!B.handed&&inside().length){B.orig=1;floats.push({t:'オリジナル弁当！',x:B.sx,y:B.sy-30,life:1.3,c:1});sfx('ding')} // 帯をえらばず自由に盛った＝オリジナル
  if(B){let tx=L.bx,ty=L.by,ts=1;if(B.carry&&drag){[tx,ty]=dragPos();ts=.5}if(B.handed){tx=cust?cust.x:L.bx;ty=L.kY+L.kH*.4;ts=.3}
   B.sx=ease(B.sx,tx,B.carry?24:12,dt);B.sy=ease(B.sy,ty,B.carry?24:12,dt);B.sc=ease(B.sc,ts,10,dt);B.bounce=Math.max(0,B.bounce-dt*2.5);
   if(B.handed&&Math.abs(B.sx-tx)<4&&Math.abs(B.sy-ty)<4&&!cust.holding){cust.holding=true;B=null;items=[];lid.st='tool';wrap.st='tool';chop.st='tool';chop.sx=L.slots.chop.x;chop.sy=L.slots.chop.y;lid.sx=L.slots.lid.x;lid.sy=L.slots.lid.y;wrap.sx=L.slots.wrap.x;wrap.sy=L.slots.wrap.y}}
@@ -850,12 +851,12 @@ function plate(c,b,col,id,label,icon){const pr=btnPressed(id),im=IMG['v_'+(pr?{r
  const fs=Math.min(12,b.h*.48),ic=icon&&ok(icon)?b.h*.8:0;c.font=`800 ${fs}px ${FONT}`;const tw=c.measureText(label).width,x0=b.x+b.w/2-(tw+(ic?ic+2:0))/2,yy=b.y+b.h/2+(pr?1:0)+.5;
  if(ic)pdraw(c,icon,x0,yy-ic/2,ic,ic);c.textAlign='left';c.textBaseline='middle';if(col!=='cream'){c.lineWidth=2.5;c.strokeStyle='#2b1a10';c.strokeText(label,x0+(ic?ic+2:0),yy)}c.fillStyle=col==='cream'?'#3a2a1e':'#fff8e6';c.fillText(label,x0+(ic?ic+2:0),yy);c.textBaseline='alphabetic'}
 function regBtn(){return{x:L.gx+L.gw/2-60,y:L.kY+L.kH*.18,w:120,h:L.kH*.64}}
-function drawRegBtn(c){if(mode!=='prep'||tr||save.phase==='night'||K.edit)return;const b=regBtn(),n=menus().filter(Boolean).length,pulse=!menuReady()&&!K.band?.5+.5*Math.sin(T*5):0;plate(c,b,K.band?'red':'cream','reg',K.band?'登録をとじる':`お弁当登録 ${n}/${MENU_MAX}`);if(pulse){c.strokeStyle=`rgba(255,220,120,${pulse})`;c.lineWidth=3;c.beginPath();rr(c,b.x-2,b.y-2,b.w+4,b.h+4,10);c.stroke()}}
+function drawRegBtn(c){if(NO_REG||mode!=='prep'||tr||save.phase==='night'||K.edit)return;const b=regBtn(),n=menus().filter(Boolean).length,pulse=!menuReady()&&!K.band?.5+.5*Math.sin(T*5):0;plate(c,b,K.band?'red':'cream','reg',K.band?'登録をとじる':`お弁当登録 ${n}/${MENU_MAX}`);if(pulse){c.strokeStyle=`rgba(255,220,120,${pulse})`;c.lineWidth=3;c.beginPath();rr(c,b.x-2,b.y-2,b.w+4,b.h+4,10);c.stroke()}}
 function endBtn(){const sp=L.sound;return{x:L.gx+8,y:sp.y+sp.r+6,w:80,h:26}} // 営業中はいつでも左上に
 function drawEndBtn(c){if(tr||save.phase!=='day'||K.edit||K.shop)return;plate(c,endBtn(),'red','end','営業終了',IMG.v_c12)}
 // カウンターの下の空き帯（今後の機能を置く場所）。いまは木の棚板だけ
 function drawSpare(c){const y=L.xY,h=L.xH;c.fillStyle='#3a2c22';c.fillRect(L.gx,y,L.gw,h);c.fillStyle='#4a382b';for(let i=0;i<3;i++)c.fillRect(L.gx,y+h*(i+.5)/3-1,L.gw,2);c.fillStyle='rgba(0,0,0,.35)';c.fillRect(L.gx,y,L.gw,4);c.fillStyle='#241a14';c.fillRect(L.gx,y+h-3,L.gw,3);
- if(save.phase==='night')return;const prep=mode==='prep',ms=menus();
+ if(save.phase==='night'||NO_REG)return;const prep=mode==='prep',ms=menus();
  for(const b of menuBtns()){const m=ms[b.i],sel=!prep&&B&&B.menu===b.i,ed=K.edit&&K.edit.slot===b.i,pulse=(!prep&&B&&B.menu==null&&cust&&cust.state==='wait'&&m)||(prep&&!m&&!menuReady())?.5+.5*Math.sin(T*5):0;
   c.save();const cimg=ok(IMG.v_c7)&&ok(IMG.v_c8);if(cimg){c.globalAlpha=m||prep?1:.5;pdraw(c,m?IMG.v_c8:IMG.v_c7,b.x,b.y,b.w,b.h);c.globalAlpha=1;if(m){c.fillStyle='rgb(253,234,210)';c.fillRect(b.x+b.w*.06,b.y+b.h*.3,b.w*.74,b.h*.62)}if(sel||ed){c.strokeStyle='#d9902a';c.lineWidth=3;c.beginPath();rr(c,b.x,b.y+3,b.w,b.h-3,8);c.stroke()}}else{c.fillStyle=sel||ed?'#f4e2b0':m?'#e9dcc0':'rgba(233,220,192,.35)';c.strokeStyle=sel||ed?'#d9902a':'#1d1510';c.lineWidth=sel||ed?3:2;c.beginPath();rr(c,b.x,b.y,b.w,b.h,8);c.fill();c.stroke()}
   if(pulse){c.strokeStyle=`rgba(255,220,120,${pulse})`;c.lineWidth=3;c.beginPath();rr(c,b.x-2,b.y-2,b.w+4,b.h+4,10);c.stroke()}
@@ -1751,10 +1752,10 @@ const slotR=s=>({x:s.x-s.w/2,y:s.y-s.h/2,w:s.w,h:s.h});
 const TUT=[
  {on:()=>mode==='prep'&&save.phase!=='night'&&!menuReady()&&!K.band&&!K.edit,t:'ようこそ！まずはお弁当を3つ登録しよう。\nここをタップ！',r:()=>regBtn(),ok:()=>K.band||K.edit||menuReady()},
  {on:()=>mode==='prep'&&K.band&&!K.edit&&!menuReady(),t:'①をタップして、お弁当箱に\n好きなおかずを詰めよう',r:()=>menuBtns()[menus().findIndex(m=>!m)<0?0:menus().findIndex(m=>!m)],ok:()=>K.edit||menuReady()},
- {on:()=>!!K.edit,t:'下の料理をタップで箱に入るよ。\nドラッグで動かせる。\nできたら「登録する」',r:()=>({x:L.gx+6,y:L.iY+2,w:L.gw-12,h:L.iH-6}),ok:()=>menus().some(Boolean)},
+ {on:()=>!!K.edit,t:'下の料理をタップで箱に入るよ。\nドラッグで動かせる。\nできたら「登録する」',r:()=>({x:L.gx+6,y:L.iY+2,w:L.gw-12,h:L.iH-6}),ok:()=>NO_REG||menus().some(Boolean)},
  {on:()=>mode==='prep'&&save.phase!=='night'&&!K.edit&&!K.band&&menuReady(),t:'食材の山をタップすると、\nミニゾンビがマシンへ運ぶよ',r:()=>K.raw,ok:()=>K.jobs&&K.jobs.length>0||COOK.some(s=>s.state!=='empty')},
  {on:()=>mode==='prep'&&save.phase!=='night'&&!K.edit&&!K.band&&menuReady(),t:'できた料理はミニゾンビが\nバットへ運ぶよ。\n仕込めたら右のボタンで開店！',r:()=>leverRect(),ok:()=>mode==='sale'},
- {on:()=>mode==='sale'&&B&&!B.closed&&!inside().length&&cust&&cust.state==='wait',t:'注文を見て、上の帯から\nお弁当をえらぼう。\n自由に詰めるとオリジナル！',r:()=>({x:L.gx+4,y:L.xY+2,w:L.gw-8,h:L.xH-4}),ok:()=>B&&(B.menu!=null||inside().length>0)},
+ {on:()=>mode==='sale'&&B&&!B.closed&&!inside().length&&cust&&cust.state==='wait',t:NO_REG?'注文を見て、下のバットの料理を\nタップして自由に詰めよう！':'注文を見て、上の帯から\nお弁当をえらぼう。\n自由に詰めるとオリジナル！',r:()=>NO_REG?L.vat:({x:L.gx+4,y:L.xY+2,w:L.gw-8,h:L.xH-4}),ok:()=>B&&(B.menu!=null||inside().length>0)},
  {on:()=>mode==='sale'&&B&&!B.closed&&B.menu!=null&&!!menuNext()&&!!menuNext().e,t:'下のバットの料理を\n順番にタップして詰めよう',r:()=>L.vat,ok:()=>B&&(!menuNext()||!menuNext().e||B.closed)},
  {on:()=>mode==='sale'&&B&&!B.closed&&inside().length>1,t:'詰めおわったら、\n右の「ふた」をタップ！',r:()=>slotR(L.slots.lid),ok:()=>!B||B.closed},
 ];
