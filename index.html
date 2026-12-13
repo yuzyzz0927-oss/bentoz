@@ -763,11 +763,11 @@ const IMG={};
 function loadImg(src){const im=new Image();im.src=vurl(src);return im}
 for(const k in ASSETS)if(ASSETS[k])IMG[k]=loadImg(ASSETS[k]);
 /* 新しいゾンビ10体（全身・正面）。注文や好みは今までの5体のデータを型として使い回す */
-{const T={};for(const z of ZOMBIES)T[z.id]=z;const NZ=[['salary','サラリーマンゾンビ','futsu'],['sumo','おすもうゾンビ','debu'],['baachan','おばあちゃんゾンビ','houtai'],['kid','小学生ゾンビ','yase'],['chef','給食係ゾンビ','hone'],['ol','OLゾンビ','yase'],['gakusei','学生ゾンビ','yase'],['genba','工事現場ゾンビ','futsu']]; // 10体のシートから5体（残り: ol, jiichan, itamae, gakusei, genba は assets/zombie2 にあり、ここに足せば出てくる）
+{const T={};for(const z of ZOMBIES)T[z.id]=z;const NZ=[['salary','サラリーマンゾンビ','futsu'],['sumo','おすもうゾンビ','debu'],['baachan','おばあちゃんゾンビ','houtai'],['kid','小学生ゾンビ','yase'],['chef','給食係ゾンビ','hone'],['ol','OLゾンビ','yase'],['gakusei','学生ゾンビ','yase'],['genba','工事現場ゾンビ','futsu'],['jiichan','おじいちゃんゾンビ','houtai'],['itamae','板前ゾンビ','hone']]; // 10体のシートから5体（残り: ol, jiichan, itamae, gakusei, genba は assets/zombie2 にあり、ここに足せば出てくる）
  const BENTO=[{t:'唐揚げ弁当、ひとつぅ……',c:[{k:'id',id:'karaage',n:1},{k:'cat',cat:'staple',n:1}]},{t:'ハンバーグ弁当……くれぇ',c:[{k:'id',id:'hamburg',n:1},{k:'cat',cat:'staple',n:1}]},
   {t:'唐揚げに卵焼きもつけてぇ',c:[{k:'id',id:'karaage',n:1},{k:'id',id:'tamago',n:1},{k:'cat',cat:'staple',n:1}]},{t:'ハンバーグにレタス敷いてくれぇ',c:[{k:'id',id:'hamburg',n:1},{k:'id',id:'kyabetsu',n:1},{k:'cat',cat:'staple',n:1}]},
   {t:'ハンバーグと唐揚げ、両方ぉ！',c:[{k:'id',id:'hamburg',n:1},{k:'id',id:'karaage',n:1},{k:'cat',cat:'staple',n:1}]},{t:'おまかせで……',c:[{k:'kinds',n:4}]}];
- const ZEXPR=['salary','ol','gakusei','genba','baachan']; // 表情差分（よろこぶ・おこる）があるお客さん
+ const ZEXPR=['salary','ol','gakusei','genba','baachan','jiichan','kid','sumo','chef','itamae']; // 表情差分（よろこぶ・おこる）があるお客さん
  const FAV={salary:'karaage',sumo:'hamburg',baachan:'tamago',kid:'hamburg',chef:'karaage',ol:'kyabetsu',jiichan:'kinpira',itamae:'takuan',gakusei:'karaage',genba:'hamburg'};
  ZOMBIES.length=0;for(const[id,name,tp]of NZ)ZOMBIES.push(Object.assign({},T[tp],{id,name,img:Object.assign({idle:'assets/zombie2/'+id+'.png'},ZEXPR.includes(id)?{happy:'assets/zombie2/'+id+'_happy.png',angry:'assets/zombie2/'+id+'_angry.png'}:{}),full:true,orders:BENTO,fav:FAV[id]}))}
 for(const z of ZOMBIES)if(z.img){z.imgs={};for(const k in z.img)if(z.img[k])z.imgs[k]=loadImg(z.img[k])}
