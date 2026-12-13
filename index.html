@@ -547,12 +547,12 @@ cv.addEventListener('pointerdown',e=>{e.preventDefault();au();if(titleOn){titleO
  if(L.vat&&L.vat.tabsH)for(let i=0;i<save.vat.tiers.length;i++)if(inRect(p,tierTab(i))){save.vat.cur=i;persist();sfx('tap');return}
  if(L.vat&&L.vat.tabsH&&!(save.phase==='night'&&mode==='prep')&&inRect(p,tidyBtn())){vatTidy();return}
  {const pc=inVat(p)&&hitPiece(p);if(pc){press={kind:'vat',pc,x:p.x,y:p.y,id:e.pointerId,touch:p.touch};return}}
- {const pb=pileBounds();if(pb&&inRect(p,pb)){collectPile();return}}
+ {const pb=pileBounds();if(pb&&inRect(p,pb)){press={kind:'cash',x:p.x,y:p.y,id:e.pointerId};return}}
  if(mode==='prep'&&K.lanes&&save.phase!=='night'&&FAC_LANES.some(id=>inRect(p,K.lanes[id].up))){kitchenTap(p);return}
  if(mode==='prep'){{const s=save.phase!=='night'&&stnDone(p);if(s){press={kind:'stn',s,x:p.x,y:p.y,id:e.pointerId,touch:p.touch};return}}
   if(!kitchenTap(p)&&p.y>L.iY)toast(save.phase==='morning'?'仕込みが済んだらレバーで開店！':'いまは仕込み中。レバーで営業にもどれるよ');return}
  if(cust&&cust.state==='pay'&&cust.coins.length){const cb=coinBounds();if(cb&&inRect(p,cb)){collectCoins();return}}
- {const pb=pileBounds();if(pb&&inRect(p,pb)){collectPile();return}}
+ {const pb=pileBounds();if(pb&&inRect(p,pb)){press={kind:'cash',x:p.x,y:p.y,id:e.pointerId};return}}
  if(B&&B.closed&&!B.handed&&onBox(p.x,p.y)){press={kind:'box',x:p.x,y:p.y,id:e.pointerId,touch:p.touch};return}
  const it=hitItem(p.x,p.y);if(it){press={kind:'item',it,x:p.x,y:p.y,id:e.pointerId,touch:p.touch};return}
  for(const id of ACTIVE_BOX)if(inSlot(p,L.slots[id])){press={kind:'boxsel',bid:id,x:p.x,y:p.y,id:e.pointerId};return}
@@ -562,10 +562,10 @@ cv.addEventListener('pointerdown',e=>{e.preventDefault();au();if(titleOn){titleO
 });
 cv.addEventListener('pointermove',e=>{e.preventDefault();const p=ptr(e);
  if(drag){if(e.pointerId!==drag.id)return;drag.x=p.x;drag.y=p.y;if(drag.kind==='item')updateDragValid();return}
- if(!press||e.pointerId!==press.id)return;if(Math.hypot(p.x-press.x,p.y-press.y)<7)return;startDrag(p)});
+ if(!press||e.pointerId!==press.id)return;if(press.kind==='cash')return;if(Math.hypot(p.x-press.x,p.y-press.y)<7)return;startDrag(p)});
 cv.addEventListener('pointerup',e=>{e.preventDefault();const p=ptr(e);
  if(drag){if(e.pointerId!==drag.id)return;endDrag(p);drag=null;press=null;return}
- if(!press||e.pointerId!==press.id)return;const pr=press;press=null;tapAction(pr)});
+ if(!press||e.pointerId!==press.id)return;const pr=press;press=null;if(pr.kind==='cash'){if(!pr.n)cashTake();return}tapAction(pr)});
 cv.addEventListener('pointercancel',e=>{if(drag&&e.pointerId===drag.id){endDrag({x:drag.x,y:drag.y},true);drag=null}press=null});
 document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('touchmove',e=>{if(e.cancelable)e.preventDefault()},{passive:false});
@@ -684,10 +684,36 @@ let KIRA=[];function drawKira(c){for(const k of KIRA){k.t+=1/60;const f=Math.flo
 const MEH=['うーん……まぁ、いいかぁ','ちょっと足りないけど……もらうぞぉ','次はちゃんと頼むぞぉ……'];
 // お代はカウンターにたまる（取らなくてもゾンビは帰る）。タップでまとめて回収
 let pile=[];
-function dropCoins(){const c=cust;save.pend=(save.pend||0)+c.pay;save.served++;save.today=(save.today||0)+1;persist();for(const co of c.coins){if(pile.length<24)pile.push({x:co.x,y:co.y-Math.floor(pile.length/8)*3*L.zk,d:0})}c.coins=[];c.state='leave';c.t=0}
-function pileBounds(){if(!(save.pend>0))return null;if(!pile.length)for(let i=0;i<Math.min(8,2+Math.round(save.pend/300));i++)pile.push({x:L.gx+L.gw*.5+(i%4)*20*L.zk,y:L.kY+L.kH*.45-Math.floor(i/4)*4*L.zk,d:0});let x0=1e9,x1=-1e9;for(const c of pile){x0=Math.min(x0,c.x);x1=Math.max(x1,c.x)}return{x:x0-24,y:L.kY-14,w:x1-x0+48,h:L.kH+22}}
-function collectPile(){const v=save.pend||0;if(!v)return;save.money+=v;save.pend=0;pile=[];persist();sfx('chari');floats.push({t:`+¥${v.toLocaleString('ja-JP')}`,x:L.gx+64,y:L.tY+40,life:1.6})}
-function collectCoins(){if(cust&&cust.coins.length)dropCoins();collectPile()}
+/* お金の箱：代金は実際の札・硬貨に分けて箱にたまる。長押しで1枚ずつ（だんだん速く）財布へ */
+const DENOM=[10000,5000,1000,500,100,50,10,5,1];
+function toDenoms(v){const r=[];v=Math.max(0,Math.round(v));for(const d of DENOM)while(v>=d){r.push(d);v-=d}return r}
+function cashList(){if(!Array.isArray(save.cash))save.cash=[];const sum=save.cash.reduce((a,b)=>a+b,0),pd=save.pend||0;if(sum!==pd){save.cash=toDenoms(pd).reverse()}return save.cash}
+function payDenoms(v){if(v>=1000||Math.random()<.35)return toDenoms(v);const r=toDenoms(v);return r} // 将来：千円札で払ってお釣り、などもここで
+function dropCoins(){const c=cust;cashList();save.pend=(save.pend||0)+c.pay;for(const d of payDenoms(c.pay).reverse())save.cash.push(d);save.served++;save.today=(save.today||0)+1;persist();K.cashBump=1;sfx('chari');c.coins=[];c.state='leave';c.t=0}
+function cashRect(){const w=Math.round(clamp(L.gw*.2,64,96)),h=Math.round(w*.7);return{x:Math.round(L.gx+L.gw*.63),y:Math.round(L.kY+L.kH*.62-h),w,h}}
+function pileBounds(){if(mode!=='sale'||!(save.pend>0))return null;const r=cashRect();return{x:r.x-6,y:r.y-10,w:r.w+12,h:r.h+16}}
+function cashTake(){const cs=cashList();if(!cs.length)return false;const v=cs.pop();save.pend=Math.max(0,(save.pend||0)-v);save.money+=v;persist();const r=cashRect(),sr=ok(IMG.statusbar)?statusRect():{x:L.gx+60,y:L.tY+10,w:200,h:24};
+ K.fly=K.fly||[];K.fly.push({v,x0:r.x+r.w*(.3+Math.random()*.4),y0:r.y+r.h*.4,x1:sr.x+sr.w*.82,y1:sr.y+sr.h*.5,t:0,rot:Math.random()*6});K.cashBump=.5;sfx(v>=1000?'kasa':'chari');return true}
+function collectPile(){const v=save.pend||0;if(!v)return;save.money+=v;save.pend=0;save.cash=[];persist();sfx('chari');floats.push({t:`+¥${v.toLocaleString('ja-JP')}`,x:L.gx+64,y:L.tY+40,life:1.6})}
+function cashTick(dt){K.cashBump=Math.max(0,(K.cashBump||0)-dt*3);if(K.fly){for(const f of K.fly)f.t+=dt/.55;K.fly=K.fly.filter(f=>f.t<1)}
+ if(press&&press.kind==='cash'){press.h=(press.h||0)+dt;press.next=(press.next==null?0:press.next)-dt;if(press.next<=0){if(!cashTake()){press=null;return}press.n=(press.n||0)+1;press.next=Math.max(.045,.26*Math.pow(.86,press.n))}}}
+const DCOL={10000:['#b89b6a','#7a5f38'],5000:['#a58bbd','#6a4f86'],1000:['#7fa6c9','#3f6688'],500:['#e0c35a','#8f7420'],100:['#d4d6d2','#7d817d'],50:['#e3e5e1','#8d918d'],10:['#c98a4f','#7a4a22'],5:['#e0c35a','#8f7420'],1:['#eef0ee','#a5a9a5']};
+function drawMoney(c,v,x,y,s,rot,crump){const[a,b]=DCOL[v]||DCOL[100];c.save();c.translate(x,y);c.rotate(rot||0);
+ if(v>=1000){const w=s*2.2,h=s*1.1;c.fillStyle=INK;c.fillRect(-w/2-1,-h/2-1,w+2,h+2);c.fillStyle=b;c.fillRect(-w/2,-h/2,w,h);c.fillStyle=a;c.fillRect(-w/2+1,-h/2+1,w-2,h-2);c.fillStyle=b;c.fillRect(-w/2+2,-h/2+2,w*.3,h-4);c.beginPath();c.arc(w*.18,0,h*.28,0,TAU);c.fill();if(crump){c.fillStyle='rgba(0,0,0,.18)';c.fillRect(-w*.1,-h/2,1.5,h);c.fillRect(-w/2,-h*.05,w,1.2)}}
+ else{const r=s*(v===500?.62:v===1?.5:.55);c.fillStyle=INK;c.beginPath();c.arc(0,0,r+1,0,TAU);c.fill();c.fillStyle=b;c.beginPath();c.arc(0,0,r,0,TAU);c.fill();c.fillStyle=a;c.beginPath();c.arc(-r*.1,-r*.1,r*.82,0,TAU);c.fill();if(v===5||v===50){c.fillStyle=INK;c.beginPath();c.arc(0,0,r*.25,0,TAU);c.fill()}else{c.fillStyle='rgba(255,255,255,.5)';c.fillRect(-r*.45,-r*.5,r*.3,r*.3)}}
+ c.restore()}
+function drawCashBox(c){if(mode!=='sale'&&!tr)return;const r=cashRect(),cs=cashList(),bz=1+.06*Math.sin((K.cashBump||0)*Math.PI),u=Math.max(1,Math.round(r.w/40));c.save();c.translate(r.x+r.w/2,r.y+r.h);c.scale(bz,bz);c.translate(-r.x-r.w/2,-r.y-r.h);
+ const fh=r.h*.55,fy=r.y+r.h-fh; // 箱の前面
+ c.fillStyle='rgba(0,0,0,.3)';c.fillRect(r.x+u*2,r.y+r.h-u,r.w,u*3);
+ c.fillStyle=INK;c.fillRect(r.x,fy-r.h*.28,r.w,r.h*.28+fh);c.fillStyle='#3a2a20';c.fillRect(r.x+u,fy-r.h*.28+u,r.w-2*u,r.h*.28); // 中（奥）
+ const show=cs.slice(-18),cx=r.x+r.w/2,rng0=rng(7);let k=0;for(const v of show){const i=k++,col=i%5,row=Math.floor(i/5),x=r.x+r.w*(.18+col*.16)+(rng0()-.5)*4,y=fy-u*2-row*u*2.2-(v>=1000?u:0);drawMoney(c,v,x,y,r.w*.16,(rng0()-.5)*.8,true)}
+ c.fillStyle=INK;c.fillRect(r.x,fy,r.w,fh);c.fillStyle='#7a5333';c.fillRect(r.x+u,fy+u,r.w-2*u,fh-2*u);c.fillStyle='#93673f';c.fillRect(r.x+u,fy+u,r.w-2*u,u);c.fillStyle='#5e3f27';for(let yy=fy+u*4;yy<fy+fh-u*2;yy+=u*4)c.fillRect(r.x+u*2,yy,r.w-4*u,u*.8);
+ c.fillStyle='#9aa0a0';c.fillRect(r.x,fy,u*3,fh);c.fillRect(r.x+r.w-u*3,fy,u*3,fh);c.fillStyle='#c7a64a';c.fillRect(cx-u*3,fy+fh*.35,u*6,u*4);c.fillStyle=INK;c.fillRect(cx-u*.5,fy+fh*.35+u,u,u*2);
+ c.restore();
+ if(save.pend>0){const t=`¥${save.pend.toLocaleString('ja-JP')}`;c.font=`800 11px ${FONT}`;c.textAlign='center';c.textBaseline='middle';c.lineWidth=3;c.strokeStyle='#1d1a16';c.strokeText(t,cx,r.y-4);c.fillStyle='#ffe08a';c.fillText(t,cx,r.y-4);
+  if(!(press&&press.kind==='cash')&&Math.sin(T*4)>-.2){c.font=`800 9.5px ${FONT}`;c.strokeText('長押し',cx,r.y+r.h+8);c.fillStyle='#fff3c8';c.fillText('長押し',cx,r.y+r.h+8)}c.textBaseline='alphabetic'}}
+function drawFlyMoney(c){if(!K.fly)return;for(const f of K.fly){const t=f.t,e=t*t*(3-2*t),x=f.x0+(f.x1-f.x0)*e,y=f.y0+(f.y1-f.y0)*e-Math.sin(t*Math.PI)*40;drawMoney(c,f.v,x,y,12*(1-t*.4),f.rot+t*6*(f.v>=1000?.4:1),f.v>=1000&&t<.3);if(t>.85&&!f.pop){f.pop=1;floats.push({t:`+${f.v}`,x:f.x1-10,y:f.y1+18,life:.7})}}}
+function collectCoins(){if(cust&&cust.coins.length)dropCoins()}
 function sparkle(it){const[sx,sy]=[it.sx,it.sy];for(let i=0;i<7;i++){const a=Math.random()*TAU,v=20+Math.random()*30;parts.push({x:sx+Math.cos(a)*it.f.rad*S*.6,y:sy+Math.sin(a)*it.f.rad*S*.6,vx:Math.cos(a)*v,vy:Math.sin(a)*v-10,life:.7,col:'#fff8d0'})}}
 
 /* ---------- update ---------- */
@@ -712,7 +738,7 @@ function update(dt){T+=dt;hintPulse=Math.max(0,hintPulse-dt);
  if(B&&!B.closed&&!B.fullDone&&inside().length>2&&fillRatio()>=.78){B.fullDone=true;sfx('kansei');floats.push({t:'ぎっしり！',x:B.sx,y:B.sy-40,life:1.1,c:1})}
  if(B&&B.wrapped&&B.stampT!=null&&B.stampT<1){const was=B.stampT;B.stampT+=dt;if(was<0&&B.stampT>=0)sfx('ton')}
  pops=pops.filter(p=>(p.life-=dt)>0);for(const p of pops){p.x+=p.vx*dt;p.y+=p.vy*dt}
- updateMode(dt);updateKitchen(dt);
+ updateMode(dt);updateKitchen(dt);cashTick(dt);
  if(save.phase==='night'&&mode==='sale'&&!tr&&!drag)toggleMode(true);
  if(save.phase==='day'&&!tr&&!fade&&!K.so&&!K.shop){save.openSec=(save.openSec||0)+dt}
  if(save.phase==='day'&&mode==='sale'&&!tr&&!drag&&!K.so&&outOfFood()&&(!cust||cust.state==='walkin'||cust.state==='wait'||cust.state==='hmm')){K.so=soLayout();sfx('ng')}
@@ -722,10 +748,10 @@ function update(dt){T+=dt;hintPulse=Math.max(0,hintPulse-dt);
  if(cust&&mode==='sale'&&!tr){const c=cust;c.t+=dt;const tx=custTarget();
   if(c.state==='walkin'){c.x+=Math.min(140*dt,tx-c.x);c.stepT+=dt;if(c.stepT>.33){c.stepT=0;sfx('step')}if(tx-c.x<1){c.state='wait';c.t=0;sfx('voice',c.z.voice)}}
   else if(c.state==='hmm'&&c.t>3.2){c.state='wait';c.t=0}
-  else if(c.state==='happy'&&c.t>1.1&&!c.coins.length&&c.holding){c.state='pay';const n=clamp(Math.round(c.pay/120),2,6);for(let i=0;i<n;i++)c.coins.push({x:c.x+L.gw*.2+(i%3)*22*L.zk+(Math.random()-.5)*6,y:L.kY+L.kH*.45+Math.floor(i/3)*-5*L.zk,v:0,d:i*.06})}
+  else if(c.state==='happy'&&c.t>1.1&&!c.coins.length&&c.holding){c.state='pay';const ds=payDenoms(c.pay);ds.forEach((v,i)=>c.coins.push({v,x:c.x+L.gw*.08,y:L.kY-L.kH*.2,d:i*Math.min(.12,1/ds.length),r:Math.random()*6}))} // 札・硬貨が1枚ずつお金の箱へ
   else if(c.state==='leave'&&c.t>.7){c.x+=150*dt;c.stepT+=dt;if(c.stepT>.33){c.stepT=0;sfx('step')}if(c.x>L.gx+L.gw+100){cust=null;if(save.today>=DAY_CUST)endDay()}}
   for(const co of c.coins)co.d-=dt;
-  if(c.state==='pay'&&c.coins.length&&c.coins.every(co=>co.d<-1.2))dropCoins()}
+  if(c.state==='pay'&&c.coins.length&&c.coins.every(co=>co.d<-.5))dropCoins()}
  for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt}parts=parts.filter(p=>p.life>0);
  for(const f of floats){f.y-=22*dt;f.life-=dt}floats=floats.filter(f=>f.life>0);
  for(const t of toasts)t.life-=dt;toasts=toasts.filter(t=>t.life>0);
@@ -758,7 +784,7 @@ function slotLabel(c,t,x,y){c.font=`800 10.5px ${FONT}`;c.textAlign='center';c.t
 function statusRect(){const sp=L.sound,x=L.gx+6,w=sp.x-sp.r-6-x,h=w*129/1052;return{x,y:L.tY+5,w,h}}
 function drawStatusBar(c){const r=statusRect(),im=IMG.statusbar,k=r.w/1052;pdraw(c,im,r.x,r.y,r.w,r.h);
  const fs=Math.max(10,Math.min(15,r.h*.36));c.font=`800 ${fs}px ${FONT}`;c.textBaseline='middle';c.textAlign='center';c.fillStyle='#f1e7cf';const cy=r.y+63*k;
- const day=save.day?`${save.day}日目`:'開店前夜',ct=clockText(),tm=save.phase==='night'?'夜':ct.replace(/^\S+ /,''),mo=`${save.money.toLocaleString('ja-JP')}円`;
+ const day=save.day?`${save.day}日目`:'開店前夜',ct=clockText(),tm=save.phase==='night'?'夜':ct.replace(/^\S+ /,''),mo=`${(save.money-(K.fly||[]).filter(f=>f.t<.85).reduce((a,f)=>a+f.v,0)).toLocaleString('ja-JP')}円`;
  c.fillText(day,r.x+237*k,cy);c.fillText(tm,r.x+547*k,cy);c.fillText(mo,r.x+895*k,cy);c.textBaseline='alphabetic'}
 /* 吹き出し（9分割：しっぽは左下の角に入っている） */
 const BUBIMG={w:268,h:128,l:90,t:20,r:24,b:46};
@@ -910,10 +936,9 @@ function drawCounter(c){const x0=L.gx,w=L.gw,y=L.kY,h=L.kH;
  c.fillStyle='rgba(255,255,255,.1)';for(let i=1;i<4;i++)c.fillRect(x0,y+h*i/4.5,w,1);
  c.fillStyle='#6c7470';c.fillRect(x0,y+h-7,w,7);c.fillStyle='#545b58';c.fillRect(x0,y+h-1.5,w,1.5);}
  drawLever(c);
- {const pb=pileBounds();if(pb){for(const co of pile){const k=L.zk;c.fillStyle='#8f6d1e';c.beginPath();c.ellipse(co.x,co.y+2,11*k,5.5*k,0,0,TAU);c.fill();c.fillStyle='#d9b24a';c.beginPath();c.ellipse(co.x,co.y,11*k,5.5*k,0,0,TAU);c.fill();c.strokeStyle='#8f6d1e';c.lineWidth=1;c.stroke()}
-  c.font=`800 11px ${FONT}`;c.textAlign='center';c.textBaseline='middle';const tx=pb.x+pb.w/2,ty=L.kY-8;c.lineWidth=3;c.strokeStyle='rgba(255,255,255,.8)';const tt=`¥${save.pend.toLocaleString('ja-JP')} タップで回収`;c.strokeText(tt,tx,ty);c.fillStyle=`rgba(42,38,38,${.7+.3*Math.sin(T*5)})`;c.fillText(tt,tx,ty);c.textBaseline='alphabetic'}}
+ drawCashBox(c);
  if(cust){if(shut<.5)drawZombie(c,cust,true);
-  for(const co of cust.coins){if(co.d>0)continue;const k=L.zk,bob=-co.d<.2?Math.sin(-co.d*15)*3:0;c.fillStyle='#8f6d1e';c.beginPath();c.ellipse(co.x,co.y+2-bob,11*k,5.5*k,0,0,TAU);c.fill();c.fillStyle='#d9b24a';c.beginPath();c.ellipse(co.x,co.y-bob,11*k,5.5*k,0,0,TAU);c.fill();c.strokeStyle='#8f6d1e';c.lineWidth=1;c.stroke()}
+  {const r=cashRect();for(const co of cust.coins){if(co.d>0||co.d<-.5)continue;const t=-co.d/.5,e=t*t,x=co.x+(r.x+r.w*.5-co.x)*e,y=co.y+(r.y+r.h*.35-co.y)*e-Math.sin(t*Math.PI)*22;drawMoney(c,co.v,x,y,11,co.r+t*5,false)}}
   if(false){const cb=coinBounds();c.font=`800 11.5px ${FONT}`;c.textAlign='left';c.textBaseline='middle';const tx=cb.x+cb.w+2;c.fillStyle=`rgba(42,38,38,${.6+.35*Math.sin(T*5)})`;c.fillText('← タップ！',tx,y+h*.45);c.textBaseline='alphabetic'}}}
 
 function wrapText(c,t,maxW){const out=[];for(const para of t.split('\n')){let line='';for(const ch of para){if(c.measureText(line+ch).width>maxW&&line){out.push(line);line=ch}else line+=ch}out.push(line)}return out}
@@ -1122,7 +1147,7 @@ function drawItem(c,it,lifted){c.save();c.globalAlpha=it.alpha;c.translate(it.sx
   c.beginPath();c.ellipse(cx,cy+oy,rx,ry,0,0,TAU);c.strokeStyle='rgba(185,165,125,.7)';c.lineWidth=1.4;c.stroke();c.restore()}}
  if(it.glow>0){path(c,it.f.poly);c.strokeStyle=`rgba(255,250,215,${it.glow*.9})`;c.lineWidth=4/(S*it.sc);c.stroke()}
  c.restore()}
-function drawHint(c){let t='';if(!cust||cust.state==='walkin')t='お客さんが来るよ…';else if(cust.state==='happy'||cust.state==='pay')t='お代はカウンターにたまるよ（タップでまとめて回収）';else if(cust.state==='leave')t='ありがとうございました！';else if(!B)t='左の容器をタップして、お弁当箱を出そう';else if(!B.closed&&!inside().length)t='下のバットの料理をタップして詰めよう';else if(!B.closed){const done=evalOrder(cust.order).every(r=>r.ok);t=done?'注文クリア！ 右のふたをのせよう':'伝票をみながら詰めよう'}else if(B.closed&&!B.handed)t=(cust.order.c.some(c=>c.k==='wrap')&&!B.wrapped?'包みをのせて、':'')+'お弁当をカウンターまでドラッグ！';
+function drawHint(c){let t='';if(!cust||cust.state==='walkin')t='お客さんが来るよ…';else if(cust.state==='happy'||cust.state==='pay')t='お代はお金の箱にたまるよ（長押しで回収）';else if(cust.state==='leave')t='ありがとうございました！';else if(!B)t='左の容器をタップして、お弁当箱を出そう';else if(!B.closed&&!inside().length)t='下のバットの料理をタップして詰めよう';else if(!B.closed){const done=evalOrder(cust.order).every(r=>r.ok);t=done?'注文クリア！ 右のふたをのせよう':'伝票をみながら詰めよう'}else if(B.closed&&!B.handed)t=(cust.order.c.some(c=>c.k==='wrap')&&!B.wrapped?'包みをのせて、':'')+'お弁当をカウンターまでドラッグ！';
  {const n=menuNext();if(n&&!B.closed&&cust&&(cust.state==='wait'||cust.state==='hmm'))t=n.e?`「${n.m.name}」 次は ${FOOD[n.e.id].name}（${n.i+1}/${n.ord.length}）`:'できあがり！ 右のふたをのせよう';else if(B&&B.menu==null&&!B.closed&&!inside().length&&menus().some(Boolean)&&cust&&cust.state==='wait')t='上の帯からえらぶか、自由に詰めてオリジナル弁当！'}
  if(!t)return;c.font=`800 12px ${FONT}`;c.textAlign='center';c.textBaseline='middle';c.fillStyle=hintPulse>0?'#fff3c8':'#e3e8e5';c.fillText(t,L.gx+L.gw/2,L.wY+L.wH-L.lip/2);c.textBaseline='alphabetic'}
 
@@ -1858,7 +1883,7 @@ function draw(){const c=X;c.setTransform(DPR,0,0,DPR,0,0);c.fillStyle='#2b2333';
  if(facV&&K.band&&!tr&&save.phase!=='night')drawSpare(c); // 登録帯は「お弁当登録」ボタンで出す
  drawTray(c);if(K.edit)drawEdPanel(c);else drawNextHi(c);c.restore();
  if(mode==='prep'&&!tr&&save.phase!=='night'&&!K.edit&&K.picker)drawPicker(c); // 工場では右手のかわりにミニゾンビが運ぶ
- drawNight(c);drawSoldOut(c);
+ drawNight(c);drawSoldOut(c);drawFlyMoney(c);
  // flying items
  for(const it of items)if(it.st==='fly')drawItem(c,it,false);
  // dragged things on top
