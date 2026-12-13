@@ -63,7 +63,7 @@ const CATN={staple:'主食',main:'主菜',side:'副菜'};
 const COLN={red:'赤いもの',green:'緑のもの',yellow:'黄色いもの',white:'白いもの',brown:'茶色いもの',orange:'オレンジ'};
 /* 料理のドット素材（真上から・透過PNG）。当たり判定は poly のまま、絵だけ差し替え
    fit: 縦横比を保って枠に収める / tile: 敷き詰め（ご飯など大きさが変わるもの） */
-const ASSET_V='20261213e'; // 素材を差し替えたら上げる（ホーム画面アプリの古いキャッシュ対策）
+const ASSET_V='20261213f'; // 素材を差し替えたら上げる（ホーム画面アプリの古いキャッシュ対策）
 const vurl=u=>u.startsWith('assets/')?u+'?v='+ASSET_V:u;
 const FOOD_IMG={rice:'assets/food/rice_grain.png',nori:'assets/food/nori.png',koifry:'assets/food/koifry.png',chikuwa:'assets/food/chikuwa.png',kinpira:'assets/food/kinpira.png',takuan:'assets/food/takuan.png',tartar:'assets/food/tartar.png',ume:'assets/food/ume.png'};
 const FOOD_FIT={rice:'grain'}; // grain：米粒の柄をドットのまま敷き詰める（ブロック状の継ぎ目なし）
@@ -248,7 +248,7 @@ function layout(){const cs=getComputedStyle(saEl),sa={t:parseFloat(cs.paddingTop
  const vr0=saEl.getBoundingClientRect();VW=Math.round(vr0.width)||window.innerWidth;VH=Math.round(vr0.height)||window.innerHeight;DPR=Math.min(window.devicePixelRatio||1,3);cv.width=Math.round(VW*DPR);cv.height=Math.round(VH*DPR);cv.style.width=VW+'px';cv.style.height=VH+'px';
  const H=VH-sa.t-sa.b,GW=Math.min(VW-sa.l-sa.r,Math.max(340,H*.62),560);
  L.gx=sa.l+(VW-sa.l-sa.r-GW)/2;L.gw=GW;L.sat=sa.t;L.sab=sa.b;
- L.tY=sa.t;L.tH=Math.round(H*.23);L.kY=L.tY+L.tH;L.kH=Math.round(H*.08);L.wY=L.kY+L.kH;L.wH=Math.round(H*.385);L.iY=L.wY+L.wH;L.iH=VH-sa.b-L.iY;
+ L.tY=sa.t;L.tH=Math.round(H*.23*2/3);L.kY=L.tY+L.tH;L.kH=Math.round(H*.08*2/3);L.xY=L.kY+L.kH;L.xH=Math.round(H*.31/3);L.wY=L.xY+L.xH;/* 販売窓とカウンターは2/3に。あいた帯（L.xY〜L.xH）は今後の機能用 */L.wH=Math.round(H*.385);L.iY=L.wY+L.wH;L.iH=VH-sa.b-L.iY;
  L.cY=L.kY; // window bottom = counter top
  L.colW=clamp(GW*.115,42,58);L.railH=clamp(L.wH*.12,36,46);L.lip=15;
  S=Math.min((GW-2*L.colW-14)/334,(L.wH-L.railH-L.lip-8)/302);
@@ -258,7 +258,7 @@ function layout(){const cs=getComputedStyle(saEl),sa={t:parseFloat(cs.paddingTop
  ['lid','wrap','chop'].forEach((id,i)=>L.slots[id]={x:L.gx+GW-4-L.colW/2,y:st0+sh*(i+.5),w:L.colW,h:sh});
  L.mini=(L.colW-12)/334;
  L.cells=[];L.tabs=[];if(typeof vatLayout==='function'&&save.vat)vatLayout();
- L.zk=L.tH/178;
+ L.zk=L.tH*1.5/178;
  L.sound={x:L.gx+GW-40,y:L.tY+36,r:14};
  kitchenLayout();
  buildSprites();
@@ -550,7 +550,7 @@ function endDrag(p,cancel){
  if(drag.kind==='lid'){if(!cancel&&B&&!B.closed&&onBox(drag.x,drag.y)){closeLid();return}lid.st='tool';return}
  if(drag.kind==='wrap'){if(!cancel&&B&&B.closed&&!B.wrapped&&onBox(drag.x,drag.y)){doWrap();return}wrap.st='tool';return}
  if(drag.kind==='chop'){if(!cancel&&B&&B.closed&&!B.chop&&onBox(drag.x,drag.y)){chop.st='closing';return}chop.st='tool';return}
- if(drag.kind==='box'){B.carry=false;if(!cancel&&p.y<L.kY+L.kH+10)handOver();return}
+ if(drag.kind==='box'){B.carry=false;if(!cancel&&p.y<L.wY)handOver();return}
 }
 function backToStn(it){const s=it.stn;if(s.state==='empty'){s.state='done';s.rec=it.stnFood;s.prog=recOf(s).time;s.left=0}if(s.state==='done')s.left++;saveCook();it.st='fly';it.piece=null;it.fx=s.r.x+s.r.w*.45;it.fy=s.r.y+s.r.h*.45;sfx('ng')}
 function flyAway(it){it.st='fly';const id=(it.f.orig||it.f).id;let pc=it.piece;const t=vatTier();
@@ -688,10 +688,17 @@ const KIT={w:768,h:512,sx0:35,sx1:728,sy0:62,sy1:200,wall:318,ctr:420}; // wall:
 const IMG={};
 function loadImg(src){const im=new Image();im.src=vurl(src);return im}
 for(const k in ASSETS)if(ASSETS[k])IMG[k]=loadImg(ASSETS[k]);
+/* 新しいゾンビ10体（全身・正面）。注文や好みは今までの5体のデータを型として使い回す */
+{const T={};for(const z of ZOMBIES)T[z.id]=z;const NZ=[['salary','サラリーマンゾンビ','futsu'],['sumo','おすもうゾンビ','debu'],['baachan','おばあちゃんゾンビ','houtai'],['kid','小学生ゾンビ','yase'],['chef','給食係ゾンビ','hone']]; // 10体のシートから5体（残り: ol, jiichan, itamae, gakusei, genba は assets/zombie2 にあり、ここに足せば出てくる）
+ ZOMBIES.length=0;for(const[id,name,tp]of NZ)ZOMBIES.push(Object.assign({},T[tp],{id,name,img:{idle:'assets/zombie2/'+id+'.png'},full:true}))}
 for(const z of ZOMBIES)if(z.img){z.imgs={};for(const k in z.img)if(z.img[k])z.imgs[k]=loadImg(z.img[k])}
 /* 胸から上のゾンビ素材：手がカウンターにのるように、絵の下端をカウンターの中ほどに合わせる（手前のカウンター上にも手を描く） */
-function zombieImg(c,cu,expr,front){const z=cu.z,im=z.imgs[expr]&&ok(z.imgs[expr])?z.imgs[expr]:z.imgs.idle;if(!ok(im))return false;const k=L.zk,u=z.zpx*(L.gw/390)/k,w=im.naturalWidth*u,h=im.naturalHeight*u,hmm=expr==='hmm',t=T,jx=hmm?Math.sin(t*22)*1.6:0,jy=expr==='happy'?-Math.abs(Math.sin(t*7))*4:0,walking=cu.state==='walkin'||(cu.state==='leave'&&cu.t>.7),bob=walking?-Math.abs(Math.sin(t*9))*5:Math.sin(t*2)*1.2,base=L.kH*.42/k;
+function zombieImg(c,cu,expr,front){if(cu.z.full)return zombieFull(c,cu,expr,front);const z=cu.z,im=z.imgs[expr]&&ok(z.imgs[expr])?z.imgs[expr]:z.imgs.idle;if(!ok(im))return false;const k=L.zk,u=z.zpx*(L.gw/390)/k,w=im.naturalWidth*u,h=im.naturalHeight*u,hmm=expr==='hmm',t=T,jx=hmm?Math.sin(t*22)*1.6:0,jy=expr==='happy'?-Math.abs(Math.sin(t*7))*4:0,walking=cu.state==='walkin'||(cu.state==='leave'&&cu.t>.7),bob=walking?-Math.abs(Math.sin(t*9))*5:Math.sin(t*2)*1.2,base=L.kH*.42/k;
  c.save();if(front){c.beginPath();c.rect(L.gx,L.kY,L.gw,L.kH);c.clip()}c.translate(cu.x,L.cY);c.scale(k,k);c.translate(0,bob);pdraw(c,im,-w/2+jx,base-h+jy,w,h);c.restore();return true}
+// 全身ゾンビ：カウンターの奥に立って、ひざ下はカウンターに隠れる。画像の高さ413px＝窓の高さに合わせた共通の縮尺（背の低い子は低いまま）
+function zombieFull(c,cu,expr,front){if(front)return true;const im=cu.z.imgs.idle;if(!ok(im))return false;const SR=statusRect(),open=L.kY-(SR.y+SR.h+3),u=open/413/.8,w=im.naturalWidth*u,h=im.naturalHeight*u,t=T;
+ const walking=cu.state==='walkin'||(cu.state==='leave'&&cu.t>.7),hmm=expr==='hmm',bob=walking?-Math.abs(Math.sin(t*9))*4:Math.sin(t*2)*1,jx=hmm?Math.sin(t*22)*1.4:0,jy=expr==='happy'?-Math.abs(Math.sin(t*7))*4:0,bottom=L.kY+413*u*.2;
+ c.save();c.beginPath();c.rect(L.gx,L.tY,L.gw,L.kY-L.tY+2);c.clip();pdraw(c,im,cu.x-w/2+jx,bottom-h+bob+jy,w,h);c.restore();return true}
 for(const f of FOODS)if(f.binImg)f.binEl=loadImg(f.binImg);
 /* ドット素材の描画：拡大はニアレスト（くっきり）、縮小はなめらかに縮める（ニアレストで縮めるとドットが欠けて汚くなるため） */
 function pdraw(c,im,...a){const t=c.getTransform(),sc=Math.hypot(t.a,t.b),sw=a.length>=8?a[2]:im.naturalWidth||im.width,dw=(a.length>=8?a[6]:a[2])*sc;const prev=c.imageSmoothingEnabled,pq=c.imageSmoothingQuality;
@@ -756,6 +763,8 @@ function drawTop(c){const x0=L.gx,w=L.gw,y0=L.tY,WR=winRect(),FR=hasFrame(),wx0=
 /* ---------- handover counter ---------- */
 function endBtn(){return{x:L.gx+10,y:L.kY+L.kH*.18,w:92,h:L.kH*.64}}
 function drawEndBtn(c){if(mode!=='prep'||tr||save.phase!=='day')return;const b=endBtn();c.fillStyle='rgba(0,0,0,.3)';c.beginPath();rr(c,b.x+2,b.y+3,b.w,b.h,8);c.fill();c.fillStyle='#b8574b';c.strokeStyle=INK;c.lineWidth=1.5;c.beginPath();rr(c,b.x,b.y,b.w,b.h,8);c.fill();c.stroke();c.fillStyle='#fff8e6';c.font=`800 12px ${FONT}`;c.textAlign='center';c.textBaseline='middle';c.fillText('営業終了',b.x+b.w/2,b.y+b.h/2+1);c.textBaseline='alphabetic'}
+// カウンターの下の空き帯（今後の機能を置く場所）。いまは木の棚板だけ
+function drawSpare(c){const y=L.xY,h=L.xH;c.fillStyle='#3a2c22';c.fillRect(L.gx,y,L.gw,h);c.fillStyle='#4a382b';for(let i=0;i<3;i++)c.fillRect(L.gx,y+h*(i+.5)/3-1,L.gw,2);c.fillStyle='rgba(0,0,0,.35)';c.fillRect(L.gx,y,L.gw,4);c.fillStyle='#241a14';c.fillRect(L.gx,y+h-3,L.gw,3)}
 function drawCounter(c){const x0=L.gx,w=L.gw,y=L.kY,h=L.kH;
  if(!hasFrame()){c.fillStyle='#9ca4a0';c.fillRect(x0,y,w,h);c.fillStyle='#b9c0bc';c.fillRect(x0,y,w,3);
  c.fillStyle='rgba(255,255,255,.1)';for(let i=1;i<4;i++)c.fillRect(x0,y+h*i/4.5,w,1);
@@ -1410,7 +1419,7 @@ function drawFade(c){if(!fade)return;const a=fade.t<.4?fade.t/.4:fade.t>1.8?Math
 function draw(){const c=X;c.setTransform(DPR,0,0,DPR,0,0);c.fillStyle='#2b2333';c.fillRect(0,0,VW,VH);
  c.save();c.beginPath();c.rect(L.gx,0,L.gw,VH);c.clip();
  c.fillStyle='#454e4a';c.fillRect(L.gx,0,L.gw,L.tY+2);
- drawTop(c);drawCounter(c);drawEndBtn(c);
+ drawTop(c);drawCounter(c);drawEndBtn(c);drawSpare(c);
  {let k=1;if(tr)k=Math.max(.02,Math.abs(1-tr.t*2));const cy=L.wY+L.wH/2;c.save();c.beginPath();c.rect(L.gx,L.wY,L.gw,L.wH);c.clip();c.fillStyle='#262220';c.fillRect(L.gx,L.wY,L.gw,L.wH);c.translate(0,cy);c.scale(1,k);c.translate(0,-cy);
   if(mode==='prep')drawKitchen(c);else drawWork(c);c.restore()}
  drawTray(c);c.restore();
