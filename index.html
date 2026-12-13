@@ -63,7 +63,7 @@ const CATN={staple:'主食',main:'主菜',side:'副菜'};
 const COLN={red:'赤いもの',green:'緑のもの',yellow:'黄色いもの',white:'白いもの',brown:'茶色いもの',orange:'オレンジ'};
 /* 料理のドット素材（真上から・透過PNG）。当たり判定は poly のまま、絵だけ差し替え
    fit: 縦横比を保って枠に収める / tile: 敷き詰め（ご飯など大きさが変わるもの） */
-const ASSET_V='20261213k'; // 素材を差し替えたら上げる（ホーム画面アプリの古いキャッシュ対策）
+const ASSET_V='20261213m'; // 素材を差し替えたら上げる（ホーム画面アプリの古いキャッシュ対策）
 const vurl=u=>u.startsWith('assets/')?u+'?v='+ASSET_V:u;
 const FOOD_IMG={karaage:'assets/food/karaage.png',hamburg:'assets/food/hamburg.png',tamago:'assets/food/tamago.png',kyabetsu:'assets/food/lettuce.png',rice:'assets/food/rice_grain.png',nori:'assets/food/nori.png',koifry:'assets/food/koifry.png',chikuwa:'assets/food/chikuwa.png',kinpira:'assets/food/kinpira.png',takuan:'assets/food/takuan.png',tartar:'assets/food/tartar.png',ume:'assets/food/ume.png'};
 const FOOD_FIT={rice:'grain'}; // grain：米粒の柄をドットのまま敷き詰める（ブロック状の継ぎ目なし）
@@ -375,7 +375,30 @@ function smartPlace1(f){if(!B)return null;const b=B.def,rice=inside().find(i=>i.
    const d=Math.hypot(x-T[0],y-T[1]);let sc=-d;if(kind==='fill'||kind==='pickle'){const[mx,my]=magnet(f,x,y,r,null);sc=snugCount(f,mx,my,r,null)*40-d*.35;if(!best||sc>best.sc)best={sc,p:[mx,my,r]};continue}
    if(!best||sc>best.sc)best={sc,p:[x,y,r]}}}
  return best&&best.p}
-function tapToBox(food,from){const base=FOOD[food];if(!B||B.closed)return false;const hf=halfOf(base,B.def);
+/* ---------- お弁当登録 ----------
+   仕込み中に下の帯から「お弁当登録」→ 箱に自由に盛って登録（3つまで、3つそろわないと開店できない）。
+   営業中はお客さんの要望を見て、帯の3つからお弁当をえらぶ → 決まった順番でバットの料理をタップすると、登録どおりの位置に入る。
+   save.menu[i]={name,its:[{id,x,y,r,half,sk}]}。タップ順は menuOrder（ご飯→主菜→副菜→下に敷く物、同じ料理は続けて） */
+const MENU_MAX=3;
+const menus=()=>save.menu||(save.menu=[]);
+const menuReady=()=>menus().filter(Boolean).length>=MENU_MAX;
+const boxMode=()=>mode==='sale'||!!K.edit;
+function menuName(its){const ids=[...new Set(its.map(i=>i.id))],mains=ids.filter(id=>FOOD[id].cat==='main');return(mains.length?mains.map(id=>FOOD[id].name).join(''):(ids.filter(id=>id!=='rice').map(id=>FOOD[id].name)[0]||'ごはん'))+'弁当'}
+function menuOrder(its){const rank=i=>{const f=FOOD[i.id];return f.cat==='staple'?0:f.layer==='under'?3:f.cat==='main'?1:2},first={};its.forEach((i,k)=>{if(!(i.id in first))first[i.id]=k});return its.map((_,k)=>k).sort((a,b)=>rank(its[a])-rank(its[b])||first[its[a].id]-first[its[b].id]||a-b)}
+function fOfEntry(e,def){const base=FOOD[e.id];if(e.half)return halfOf(base,def)||base;return e.sk&&e.sk<1?morphOf(base,e.sk,e.sk):base}
+function menuNext(){if(!B||B.menu==null)return null;const m=menus()[B.menu];if(!m)return null;const ord=menuOrder(m.its);return{m,ord,i:B.menuI,e:B.menuI<ord.length?m.its[ord[B.menuI]]:null}}
+function openEditor(slot){if(drag||tr)return;K.edit={slot,stash:{B,items}};const def=BOX[ACTIVE_BOX[0]];B={def,sx:L.bx,sy:L.by,sc:1,closed:false,wrapped:false,carry:false,handed:false,bounce:.6};items=[];
+ const m=menus()[slot];if(m)for(const e of m.its){const f=fOfEntry(e,def);items.push({f,x:e.x,y:e.y,rot:e.r,sx:L.bx+e.x*S,sy:L.by+e.y*S,sr:e.r,sc:1,st:'box',bounce:0,glow:0,wob:0,alpha:1,manual:true})}sfx('posu')}
+function closeEditor(ok){const E=K.edit;if(!E)return;if(ok){const its=inside().map(i=>{const o={id:(i.f.orig||i.f).id,x:Math.round(i.x*10)/10,y:Math.round(i.y*10)/10,r:i.rot};if(i.f.half)o.half=1;if(i.f.vs)o.sk=i.f.vs[0];return o});
+  if(!its.some(i=>i.half)||its.length<2){toast('ご飯とおかずを入れてから登録してね');sfx('ng');return}const ms=menus();ms[E.slot]={name:menuName(its),its};persist();sfx('ding');toast(`「${ms[E.slot].name}」を登録したよ！`)}
+ B=E.stash.B;items=E.stash.items;K.edit=null}
+function chooseMenu(i){const m=menus()[i];if(!m){toast('まだ登録してないよ（仕込み中に登録できるよ）');sfx('ng');return}if(!B){toast('お客さんを待ってね');return}if(B.closed){toast('ふたを開けてからね');return}
+ if(inside().length&&!(B.menu!=null&&B.menuI===0)){toast('お弁当箱が空のときにえらんでね');sfx('ng');return}B.menu=i;B.menuI=0;B.bounce=.6;sfx('tap');hintPulse=1}
+function tapToBox(food,from){const base=FOOD[food];if(!B||B.closed)return false;B.msg=null;
+ if(B.menu!=null&&!K.edit){const n=menuNext();if(!n)return false;if(!n.e){B.msg='もう完成！ふたをしよう';return false}if(n.e.id!==food){B.msg=`次は「${FOOD[n.e.id].name}」だよ`;return false}
+  B.menuI++;const f=fOfEntry(n.e,B.def),done=B.menuI>=n.ord.length,it={f,x:n.e.x,y:n.e.y,rot:n.e.r,sx:from.x,sy:from.y,sr:n.e.r,sc:.4,st:'box',bounce:0,glow:0,wob:0,alpha:1,seq:++plateSeq,manual:true};items.push(it);sfx('lift');
+  setTimeout(()=>{it.bounce=1;sfx(it.f.snd);if(done&&B){it.glow=1;sparkle(it);setTimeout(()=>sfx('kansei'),120);floats.push({t:'できあがり！',x:B.sx,y:B.sy-30,life:1.1,c:1})}},200);return true}
+ if(mode==='sale'&&!K.edit&&menus().some(Boolean)){B.msg='上の帯からお弁当をえらんでね';return false}const hf=halfOf(base,B.def);
  if(hf){let s=null;const o=inside().find(o=>o.f.orig===base&&(o.mori||0)<2);if(!o)for(const sp of halfSpots(hf))if(valid(hf,sp[0],sp[1],sp[2],null)){s=sp;break}
   if(!s){if(!o)return false;moriUp(o);return true}
   const it={f:hf,x:s[0],y:s[1],rot:s[2],sx:from.x,sy:from.y,sr:s[2],sc:.4,st:'box',bounce:0,glow:0,wob:0,alpha:1};items.push(it);sfx('lift');setTimeout(()=>{it.bounce=1;sfx(it.f.snd);sparkle(it)},200);return true}
@@ -472,6 +495,8 @@ cv.addEventListener('pointerdown',e=>{e.preventDefault();au();const p=ptr(e);
  if(K.so){const so=soLayout(),kind=K.so.kind;if(inRect(p,so.prep)){K.so=null;sfx('tap');if(kind!=='end')toggleMode()}else if(inRect(p,so.close)){K.so=null;sfx('tap');endDay()}return}
  if(mode==='prep'&&!tr&&save.phase==='day'&&inRect(p,endBtn())){K.so=Object.assign(soLayout(),{kind:'end'});sfx('tap');return}
  if(tr||fade)return;
+ if(K.edit){edDown(p,e);return}
+ if(save.phase!=='night'&&p.y>=L.xY&&p.y<L.xY+L.xH){for(const b of menuBtns())if(inRect(p,b)){if(mode==='prep')openEditor(b.i);else chooseMenu(b.i);return}return}
  if(save.phase==='night'&&mode==='prep'){phoneTap(p);return}
  if(inRect(p,leverRect())){toggleMode();return}
  if(L.vat&&L.vat.tabsH)for(let i=0;i<save.vat.tiers.length;i++)if(inRect(p,tierTab(i))){save.vat.cur=i;persist();sfx('tap');return}
@@ -504,6 +529,7 @@ function startDrag(p){const pr=press;press=null;const lift=pr.touch?touchLift():
  if(pr.kind==='stn'){const s=pr.s;if(s.state!=='done')return;const food=recOf(s).food,f=FOOD[food];s.left--;if(s.left<=0){s.state='empty';s.rec=null;s.prog=0;s.over=0}saveCook();sfx('pick');
   const it={f,x:0,y:0,rot:0,sx:p.x,sy:p.y,sr:0,sc:.4,st:'drag',bounce:0,glow:0,wob:0,alpha:1,piece:{f:food,r:0},stn:s,stnFood:food};items.push(it);
   drag={kind:'item',it,id:pr.id,x:p.x,y:p.y,ox:0,oy:-lift,from:'stn'};updateDragValid();return}
+ if(pr.kind==='vat'&&mode==='sale'&&B&&(B.menu!=null||menus().some(Boolean))){tapAction(pr);return}
  if(pr.kind==='vat'){const pc=pr.pc;const rc=pieceRect(pc);vatRemove(pc);const base=FOOD[pc.f];const useBox=mode==='sale'&&B&&!B.closed;
   const f=(useBox&&halfOf(base,B.def))||base,it={f,x:0,y:0,rot:0,sx:rc.x+rc.w/2,sy:rc.y+rc.h/2,sr:0,sc:.4,st:'drag',bounce:0,glow:0,wob:0,alpha:1,piece:pc};items.push(it);
   drag={kind:'item',it,id:pr.id,x:p.x,y:p.y,ox:0,oy:-lift,from:'vat'};sfx('lift');updateDragValid();return}
@@ -535,12 +561,12 @@ function placeItem(it,x,y,from){it.st='box';it.manual=true;const[mx,my]=magnet(i
  const n=snugCount(it.f,mx,my,it.rot,it);if(n>=4||from==='snap'){setTimeout(()=>{sfx('pokon');it.glow=1;sparkle(it)},80)}}
 function endDrag(p,cancel){
  if(drag.kind==='item'){const it=drag.it;const[px,py]=cancel?[NaN,NaN]:dragPos();
-  if(!cancel&&inVat({x:px,y:py})){const id=(it.f.orig||it.f).id,pc=it.piece||{f:id,r:0};const vs=vatSnap(id,pc.r||0,px,py);
+  if(!cancel&&!K.edit&&inVat({x:px,y:py})){const id=(it.f.orig||it.f).id,pc=it.piece||{f:id,r:0};const vs=vatSnap(id,pc.r||0,px,py);
    if(vs.ok){pc.x=vs.x;pc.y=vs.y;pc.r=vs.r;pc.bump=.5;vatTier().push(pc);persist();items.splice(items.indexOf(it),1);sfx('put');return}
    if(drag.from==='stn'){backToStn(it);return}
    if(it.piece){flyAway(it);sfx('ng');return}}
   if(!cancel&&mode==='sale'&&B&&!B.closed&&it.f.id==='nori'){const[ux,uy]=toBox(px,py);const rice=inside().find(i=>i.f.full&&!i.nori);if(inBox(B.def,ux,uy,-40)&&rice&&it.piece){rice.nori=true;sfx('kasa');it.piece.n=(it.piece.n||1)-1;if(it.piece.n<=0){items.splice(items.indexOf(it),1);persist();return}}flyAway(it);return}
-  if(!cancel&&mode==='sale'&&B&&!B.closed){const[ux,uy]=toBox(px,py);if(inBox(B.def,ux,uy,-40)){
+  if(!cancel&&boxMode()&&B&&!B.closed){const[ux,uy]=toBox(px,py);if(inBox(B.def,ux,uy,-40)){
     if(it.f.half){if(placeHalf(it,ux,uy))return;toast('ご飯の場所があいてないよ')}else
     if(valid(it.f,ux,uy,it.rot,it)){placeItem(it,ux,uy);return}
     const s=snapSearch(it.f,ux,uy,it.rot,it,24);if(s){placeItem(it,s[0],s[1],'snap');return}}}
@@ -561,7 +587,7 @@ function flyAway(it){it.st='fly';const id=(it.f.orig||it.f).id;let pc=it.piece;c
  if(pc){pc.bump=.4;t.push(pc);persist();const rc=pieceRect(pc);it.fx=rc.x+rc.w/2;it.fy=rc.y+rc.h/2}else{toast('バットがいっぱいで戻せなかった…');it.fx=it.sx;it.fy=it.sy+30}it.piece=null}
 function tapAction(pr){
  if(pr.kind==='vat'&&pr.pc.f==='nori'){const pc=pr.pc;if(mode==='sale'&&B&&!B.closed){const rice=inside().find(i=>i.f.full&&!i.nori);if(!rice){toast(inside().some(i=>i.f.full)?'のりはもうのってるよ':'先にご飯を入れてね');sfx('ng');pc.wob=1;return}rice.nori=true;rice.bounce=.6;sfx('kasa');pc.n=(pc.n||1)-1;if(pc.n<=0)vatRemove(pc);persist();floats.push({t:'のり！',x:B.sx,y:B.sy-20,life:1});return}vatRotate(pc);return}
- if(pr.kind==='vat'){if(mode==='sale'&&B&&!B.closed&&!B.carry){const pc=pr.pc,rc=pieceRect(pc);vatRemove(pc);if(tapToBox(pc.f,{x:rc.x+rc.w/2,y:rc.y+rc.h/2}))return;vatTier().push(pc);persist();pc.wob=1;sfx('ng');{const hasR=inside().some(i=>i.f.half&&i.f.orig===FOOD[pc.f]);toast(hasR?'ご飯はもう特盛りだよ':'すき間がないみたい…小さいおかずならまだ入るかも')}return}
+ if(pr.kind==='vat'){if(mode==='sale'&&B&&!B.closed&&!B.carry){const pc=pr.pc,rc=pieceRect(pc);vatRemove(pc);if(tapToBox(pc.f,{x:rc.x+rc.w/2,y:rc.y+rc.h/2}))return;vatTier().push(pc);persist();pc.wob=1;sfx('ng');if(B&&B.msg){toast(B.msg);hintPulse=1;return}{const hasR=inside().some(i=>i.f.half&&i.f.orig===FOOD[pc.f]);toast(hasR?'ご飯はもう特盛りだよ':'すき間がないみたい…小さいおかずならまだ入るかも')}return}
   vatRotate(pr.pc);return}
  if(pr.kind==='stn'){const s=pr.s;if(s.state==='burnt'){s.state='empty';s.rec=null;s.prog=0;s.over=0;s.left=0;saveCook();sfx('poi');floats.push({t:'ポイ…',x:s.r.x+s.r.w*.45,y:s.r.y+s.r.h*.3,life:1});return}const food=recOf(s).food,n=s.left,got=vatAdd(food,n);if(!got){toast('バットがいっぱい！並べかえてすき間をつくろう');sfx('ng');return}s.left-=got;if(s.left<=0){s.state='empty';s.rec=null;s.prog=0;s.over=0}saveCook();sfx('store');floats.push({t:`${FOOD[food].name} ×${got} → バット`,x:s.r.x+s.r.w*.45,y:s.r.y+s.r.h*.2,life:1.3});if(s.left>0)toast('バットに入りきらなかった分は鍋に残ってるよ');return}
  if(pr.kind==='item'&&pr.it.f.half){const it=pr.it;it.furi=!it.furi;it.bounce=.6;sfx('kasa');if(it.furi)floats.push({t:'ふりかけ！',x:it.sx,y:it.sy-20,life:1});return}
@@ -771,7 +797,33 @@ function drawTop(c){const x0=L.gx,w=L.gw,y0=L.tY,WR=winRect(),FR=hasFrame(),wx0=
 function endBtn(){return{x:L.gx+10,y:L.kY+L.kH*.18,w:92,h:L.kH*.64}}
 function drawEndBtn(c){if(mode!=='prep'||tr||save.phase!=='day')return;const b=endBtn();c.fillStyle='rgba(0,0,0,.3)';c.beginPath();rr(c,b.x+2,b.y+3,b.w,b.h,8);c.fill();c.fillStyle='#b8574b';c.strokeStyle=INK;c.lineWidth=1.5;c.beginPath();rr(c,b.x,b.y,b.w,b.h,8);c.fill();c.stroke();c.fillStyle='#fff8e6';c.font=`800 12px ${FONT}`;c.textAlign='center';c.textBaseline='middle';c.fillText('営業終了',b.x+b.w/2,b.y+b.h/2+1);c.textBaseline='alphabetic'}
 // カウンターの下の空き帯（今後の機能を置く場所）。いまは木の棚板だけ
-function drawSpare(c){const y=L.xY,h=L.xH;c.fillStyle='#3a2c22';c.fillRect(L.gx,y,L.gw,h);c.fillStyle='#4a382b';for(let i=0;i<3;i++)c.fillRect(L.gx,y+h*(i+.5)/3-1,L.gw,2);c.fillStyle='rgba(0,0,0,.35)';c.fillRect(L.gx,y,L.gw,4);c.fillStyle='#241a14';c.fillRect(L.gx,y+h-3,L.gw,3)}
+function drawSpare(c){const y=L.xY,h=L.xH;c.fillStyle='#3a2c22';c.fillRect(L.gx,y,L.gw,h);c.fillStyle='#4a382b';for(let i=0;i<3;i++)c.fillRect(L.gx,y+h*(i+.5)/3-1,L.gw,2);c.fillStyle='rgba(0,0,0,.35)';c.fillRect(L.gx,y,L.gw,4);c.fillStyle='#241a14';c.fillRect(L.gx,y+h-3,L.gw,3);
+ if(save.phase==='night')return;const prep=mode==='prep',ms=menus();
+ for(const b of menuBtns()){const m=ms[b.i],sel=!prep&&B&&B.menu===b.i,ed=K.edit&&K.edit.slot===b.i,pulse=(!prep&&B&&B.menu==null&&cust&&cust.state==='wait'&&m)||(prep&&!m&&!menuReady())?.5+.5*Math.sin(T*5):0;
+  c.save();c.fillStyle=sel||ed?'#f4e2b0':m?'#e9dcc0':'rgba(233,220,192,.35)';c.strokeStyle=sel||ed?'#d9902a':'#1d1510';c.lineWidth=sel||ed?3:2;c.beginPath();rr(c,b.x,b.y,b.w,b.h,8);c.fill();c.stroke();
+  if(pulse){c.strokeStyle=`rgba(255,220,120,${pulse})`;c.lineWidth=3;c.beginPath();rr(c,b.x-2,b.y-2,b.w+4,b.h+4,10);c.stroke()}
+  c.fillStyle='#3a2a1e';c.font=`800 10px ${FONT}`;c.textAlign='left';c.textBaseline='top';c.fillText('①②③'[b.i],b.x+5,b.y+4);
+  if(m){miniBento(c,m,b.x+b.w/2,b.y+b.h*.46,Math.min(b.w*.86,b.h*.62*1.18));c.textAlign='center';c.textBaseline='bottom';c.font=`800 ${m.name.length>7?9:10.5}px ${FONT}`;c.fillText(m.name,b.x+b.w/2,b.y+b.h-3)}
+  else{c.textAlign='center';c.textBaseline='middle';c.font=`800 11px ${FONT}`;c.fillStyle=prep?'#3a2a1e':'rgba(58,42,30,.6)';c.fillText(prep?'＋ お弁当登録':'（未登録）',b.x+b.w/2,b.y+b.h/2)}
+  if(prep&&m){c.font=`800 8.5px ${FONT}`;c.textAlign='right';c.textBaseline='top';c.fillStyle='#8a5a2a';c.fillText('タップで編集',b.x+b.w-4,b.y+4)}
+  c.restore()}}
+function menuBtns(){const n=MENU_MAX,x=L.gx+8,g=6,w=(L.gw-16-g*(n-1))/n,y=L.xY+6,h=L.xH-12;return[...Array(n)].map((_,i)=>({i,x:x+i*(w+g),y,w,h}))}
+// 登録したお弁当の小さな見本（帯のボタン用）
+function miniBento(c,m,cx,cy,w){const def=BOX[ACTIVE_BOX[0]],r=boxImgRect(def),k=w/r.w;c.save();c.translate(cx,cy-(r.y+r.h/2)*k);c.scale(k,k);if(ok(IMG.box))draw9(c,IMG.box,BOXIMG,r.x,r.y,r.w,r.h,r.k);
+ const its=m.its.map(e=>({e,f:fOfEntry(e,def)})).sort((a,b)=>((a.f.layer==='base'?0:a.f.layer==='under'?1:a.f.layer==='top'?3:2)-(b.f.layer==='base'?0:b.f.layer==='under'?1:b.f.layer==='top'?3:2)));
+ for(const{e,f}of its){if(!f.spr)buildSprite(f);c.save();c.translate(e.x,e.y);c.rotate(e.r);c.drawImage(f.spr,f.so[0],f.so[1],f.so[2],f.so[3]);c.restore()}c.restore()}
+// 営業中、次にタップする料理をバットで光らせる
+function drawNextHi(c){const n=menuNext();if(!n||!n.e||mode!=='sale'||(B&&B.closed))return;const a=.55+.45*Math.sin(T*6);c.save();c.strokeStyle=`rgba(255,226,120,${a})`;c.lineWidth=3;for(const pc of vatTier())if(pc.f===n.e.id){const r=pieceRect(pc);c.beginPath();rr(c,r.x-2,r.y-2,r.w+4,r.h+4,6);c.stroke()}c.restore()}
+// 登録画面の下パネル：料理を選ぶ＋登録/消す/もどる
+function edLayout(){const x=L.gx+10,w=L.gw-20,y=L.iY+6,h=L.iH-12,bh=42,fs=FOODS.filter(f=>foodOpen(f.id)),cols=4,rows=Math.ceil(fs.length/cols),ch=Math.min(84,(h-bh-30)/rows),cw=w/cols;
+ return{x,y,w,h,cells:fs.map((f,i)=>({f,x:x+(i%cols)*cw+3,y:y+24+Math.floor(i/cols)*ch,w:cw-6,h:ch-6})),btn:[['save','登録する','#d9902a'],['clear','ぜんぶ消す','#8a6a4a'],['back','もどる','#5a5550']].map(([id,t,col],i)=>({id,t,col,x:x+i*((w-16)/3+8),y:y+h-bh,w:(w-16)/3,h:bh}))}}
+function drawEdPanel(c){const E=edLayout();c.save();c.fillStyle='#2a1f17';c.fillRect(L.gx,L.iY,L.gw,VH-L.iY);c.fillStyle='#efe3c8';c.font=`800 12px ${FONT}`;c.textAlign='left';c.textBaseline='top';c.fillText(`お弁当 ${'①②③'[K.edit.slot]} を登録中 ― 料理をタップで追加`,E.x+4,E.y+4);
+ for(const cl of E.cells){c.fillStyle='#e9dcc0';c.beginPath();rr(c,cl.x,cl.y,cl.w,cl.h,8);c.fill();c.strokeStyle='#1d1510';c.lineWidth=2;c.stroke();drawFoodIn(c,cl.f,{x:cl.x+4,y:cl.y+2,w:cl.w-8,h:cl.h-18},false,.82);c.fillStyle='#3a2a1e';c.font=`800 10px ${FONT}`;c.textAlign='center';c.textBaseline='bottom';c.fillText(cl.f.name,cl.x+cl.w/2,cl.y+cl.h-3)}
+ for(const b of E.btn){c.fillStyle=b.col;c.beginPath();rr(c,b.x,b.y,b.w,b.h,10);c.fill();c.strokeStyle='#1d1510';c.lineWidth=2;c.stroke();c.fillStyle='#fff8e6';c.font=`800 14px ${FONT}`;c.textAlign='center';c.textBaseline='middle';c.fillText(b.t,b.x+b.w/2,b.y+b.h/2)}c.restore()}
+function edDown(p,e){if(p.y>=L.xY&&p.y<L.xY+L.xH){for(const b of menuBtns())if(inRect(p,b)&&b.i!==K.edit.slot){closeEditor(false);openEditor(b.i);return}return}
+ const E=edLayout();for(const b of E.btn)if(inRect(p,b)){sfx('tap');if(b.id==='save')closeEditor(true);else if(b.id==='back')closeEditor(false);else{items=[];B.bounce=.5}return}
+ for(const cl of E.cells)if(inRect(p,cl)){if(!tapToBox(cl.f.id,{x:cl.x+cl.w/2,y:cl.y+cl.h/2})){toast('もう入らないみたい');sfx('ng')}return}
+ const it=hitItem(p.x,p.y);if(it){press={kind:'item',it,x:p.x,y:p.y,id:e.pointerId,touch:p.touch};return}}
 function drawCounter(c){const x0=L.gx,w=L.gw,y=L.kY,h=L.kH;
  if(!hasFrame()){c.fillStyle='#9ca4a0';c.fillRect(x0,y,w,h);c.fillStyle='#b9c0bc';c.fillRect(x0,y,w,3);
  c.fillStyle='rgba(255,255,255,.1)';for(let i=1;i<4;i++)c.fillRect(x0,y+h*i/4.5,w,1);
@@ -938,7 +990,7 @@ function drawWork(c){drawTable(c);
  // left station: stacked empty containers
  for(const id of ACTIVE_BOX){const s=L.slots[id],def=BOX[id],taken=B&&B.def===def&&!B.handed;const pulse=!B&&cust&&cust.state!=='walkin'?1+.05*Math.sin(T*5):1;
   for(let j=taken?0:1;j>=0;j--){c.save();c.translate(s.x,s.y-8-j*3);c.scale(L.mini*pulse,L.mini*pulse);if(ok(IMG.box)){const r=boxImgRect(def);draw9(c,IMG.box,BOXIMG,r.x,r.y,r.w,r.h,r.k);c.restore();continue}boxPath(c,def,12);c.fillStyle=def.rim;c.fill();c.strokeStyle=INK;c.lineWidth=2/L.mini;c.stroke();boxPath(c,def,0);c.fillStyle=def.in;c.fill();c.restore()}
-  slotLabel(c,def.name,s.x,s.y+s.h/2-6)}
+  slotLabel(c,def.name,s.x,s.y+s.h/2-6);if(K.edit)break}
  // right station
  for(const[id,nm]of[['lid','ふた'],['wrap','包み'],['chop','箸']]){const s=L.slots[id];slotLabel(c,nm,s.x,s.y+s.h/2-6)}
  if(lid.st==='tool'){const s=L.slots.lid;c.save();c.translate(lid.sx||s.x,(lid.sy||s.y)-8);const sc=lid.sc||L.mini;c.scale(sc,sc);drawLidShape(c,B?B.def:BOXES[0],false,false);c.restore()}
@@ -953,6 +1005,7 @@ function drawWork(c){drawTable(c);
    else if(pos){c.save();c.translate(pos[0],pos[1]);c.rotate(drag.srot!=null?drag.srot:it.rot);path(c,it.f.poly);c.fillStyle='rgba(255,255,240,.4)';c.fill();c.strokeStyle='rgba(255,255,255,.95)';c.lineWidth=2;c.setLineDash([5,4]);c.stroke();c.setLineDash([]);c.restore()}
    else{const[ux,uy]=toBox(...dragPos());c.translate(ux,uy);c.rotate(it.rot);path(c,it.f.poly);c.strokeStyle='rgba(190,60,50,.85)';c.lineWidth=2.5;c.stroke()}c.restore()}
   if(B.closed&&lid.st==='on'){c.save();c.translate(B.sx,B.sy);const k=S*B.sc*(1+.03*Math.sin((1-B.bounce)*16)*B.bounce);c.scale(k,k);drawLidShape(c,B.def,B.wrapped,B.chop,B.wrapT);c.restore()}}
+ if(K.edit){c.font=`800 11px ${FONT}`;c.textAlign='center';c.fillStyle='#fff3c8';c.fillText('ドラッグで移動・タップで回転・箱の外へ出すと消える',L.gx+L.gw/2,L.wY+L.wH-L.lip/2);return}
  drawTicket(c);drawHint(c)}
 function drawItems(c){const ok=it=>it.st==='box'||(it.st==='drag'&&lid.st==='closing');for(const ly of['base','under','','top'])for(const it of items){if(!ok(it)||(it.f.layer||'')!==ly)continue;drawItem(c,it,false);if(it.f.half&&(it.furi||it.nori))drawRiceExtras(c,it)}}
 function drawRiceExtras(c,it){c.save();c.translate(it.sx,it.sy);c.scale(S*it.sc,S*it.sc);c.rotate(it.sr);const f=it.f,r=rng(it.f.seed+9);
@@ -987,6 +1040,7 @@ function drawItem(c,it,lifted){c.save();c.globalAlpha=it.alpha;c.translate(it.sx
  if(it.glow>0){path(c,it.f.poly);c.strokeStyle=`rgba(255,250,215,${it.glow*.9})`;c.lineWidth=4/(S*it.sc);c.stroke()}
  c.restore()}
 function drawHint(c){let t='';if(!cust||cust.state==='walkin')t='お客さんが来るよ…';else if(cust.state==='happy'||cust.state==='pay')t='お代はカウンターにたまるよ（タップでまとめて回収）';else if(cust.state==='leave')t='ありがとうございました！';else if(!B)t='左の容器をタップして、お弁当箱を出そう';else if(!B.closed&&!inside().length)t='下のバットの料理をタップして詰めよう';else if(!B.closed){const done=evalOrder(cust.order).every(r=>r.ok);t=done?'注文クリア！ 右のふたをのせよう':'伝票をみながら詰めよう'}else if(B.closed&&!B.handed)t=(cust.order.c.some(c=>c.k==='wrap')&&!B.wrapped?'包みをのせて、':'')+'お弁当をカウンターまでドラッグ！';
+ {const n=menuNext();if(n&&!B.closed&&cust&&(cust.state==='wait'||cust.state==='hmm'))t=n.e?`「${n.m.name}」 次は ${FOOD[n.e.id].name}（${n.i+1}/${n.ord.length}）`:'できあがり！ 右のふたをのせよう';else if(B&&B.menu==null&&!B.closed&&!inside().length&&menus().some(Boolean)&&cust&&cust.state==='wait')t='注文を見て、上の帯からお弁当をえらぼう'}
  if(!t)return;c.font=`800 10.5px ${FONT}`;c.textAlign='center';c.textBaseline='middle';c.fillStyle=hintPulse>0?'#fff3c8':'#e3e8e5';c.fillText(t,L.gx+L.gw/2,L.wY+L.wH-L.lip/2);c.textBaseline='alphabetic'}
 
 /* ---------- drawing: ingredient storage ---------- */
@@ -1212,6 +1266,8 @@ function sleep(){const got=[];for(const id in save.incoming){const n=save.incomi
 /* ---- mode switch (shutter + flipping table) ---- */
 function toggleMode(force){if(tr||drag)return;
  if(!force){if(save.phase==='night'){toast('夜はお店おしまい。携帯で仕入れて寝よう');return}
+  if(mode==='prep'&&!menuReady()){toast(`お弁当を${MENU_MAX}つ登録してから開店しよう（下の帯から）`);sfx('ng');hintPulse=1.5;return}
+  if(K.edit)closeEditor(false);
   if(save.phase==='morning'){openShop()}}
  const to=mode==='sale'?'prep':'sale';if(to==='prep'&&B&&B.carry)return;K.picker=null;
  tr={to,t:0};sfx('mech');setTimeout(()=>sfx('clunk'),480);setTimeout(()=>sfx('clunk'),950)}
@@ -1458,9 +1514,9 @@ function draw(){const c=X;c.setTransform(DPR,0,0,DPR,0,0);c.fillStyle='#2b2333';
  c.fillStyle='#454e4a';c.fillRect(L.gx,0,L.gw,L.tY+2);
  drawTop(c);drawCounter(c);drawEndBtn(c);drawSpare(c);
  {let k=1;if(tr)k=Math.max(.02,Math.abs(1-tr.t*2));const cy=L.wY+L.wH/2;c.save();c.beginPath();c.rect(L.gx,L.wY,L.gw,L.wH);c.clip();c.fillStyle='#262220';c.fillRect(L.gx,L.wY,L.gw,L.wH);c.translate(0,cy);c.scale(1,k);c.translate(0,-cy);
-  if(mode==='prep')drawKitchen(c);else drawWork(c);c.restore()}
- drawTray(c);c.restore();
- if(mode==='prep'&&!tr&&save.phase!=='night'){drawHand(c);if(K.picker)drawPicker(c)}
+  if(mode==='prep'&&!K.edit)drawKitchen(c);else drawWork(c);c.restore()}
+ drawTray(c);if(K.edit)drawEdPanel(c);else drawNextHi(c);c.restore();
+ if(mode==='prep'&&!tr&&save.phase!=='night'&&!K.edit){drawHand(c);if(K.picker)drawPicker(c)}
  drawNight(c);drawSoldOut(c);
  // flying items
  for(const it of items)if(it.st==='fly')drawItem(c,it,false);
@@ -1485,7 +1541,7 @@ window.addEventListener('resize',relayout);window.addEventListener('orientationc
 if(window.visualViewport)visualViewport.addEventListener('resize',relayout);
 [100,400,1000,2500].forEach(ms=>setTimeout(relayout,ms));
 layout();if(save.phase==='day'&&mode==='sale')newCustomer();requestAnimationFrame(frame);
-window.__zb={plateLayout,get save(){return save},cook:COOK,K,get hand(){return hand},get mode(){return mode},get items(){return items},get B(){return B},get cust(){return cust},L,selectBox,FOODS,autoPlace,evalOrder,phone:()=>phoneLayout(),vatAdd,pieceRect,vatTier,get drag(){return drag},get press(){return press}};
+window.__zb={plateLayout,edLayout,get save(){return save},cook:COOK,K,get hand(){return hand},get mode(){return mode},get items(){return items},get B(){return B},get cust(){return cust},L,selectBox,FOODS,autoPlace,evalOrder,phone:()=>phoneLayout(),vatAdd,pieceRect,vatTier,get drag(){return drag},get press(){return press}};
 
 /* ---------- opening logo (same as ならべびより) ---------- */
 const intro=document.getElementById('intro'),iv=document.getElementById('introV');let introDone=false;
