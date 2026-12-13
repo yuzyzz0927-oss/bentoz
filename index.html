@@ -1351,7 +1351,7 @@ function kitchenTap(p){K.band=false;
  for(const c of K.crates)if(inRect(p,c)){const r=c.r,rc=recForRaw(r.id);if(!rc)return true;if(!(save.raw[r.id]>0)){toast(`${r.name}がない…夜に仕入れよう`);sfx('ng');return true}
    const lane=rc.st;if(feedPending(lane)>=BELT_MAX){toast(`${COOKBY[lane].name}の前がいっぱい！`);sfx('ng');return true}
    const want=K.jobs.filter(j=>j.t==='feed'&&j.raw===r.id&&!j.by).length;if(want>=save.raw[r.id]){toast(`${r.name}はもう全部たのんだよ`);sfx('ng');return true}
-   sfx('tap');c.bump=1;K.jobs.push({t:'feed',raw:r.id,lane,food:rc.food});return true}
+   sfx('tap');c.bump=1;K.jobs.push({t:'feed',raw:r.id,lane,food:rc.food});{const k=K.jobs.filter(j=>j.t==='feed'&&j.raw===r.id).length+fac().q[lane].filter(q=>q.raw===r.id).length;floats.push({t:`${r.name} ${k}回分 → ${FOOD[rc.food].name}${rc.yield*k}個`,x:clamp(c.x-30,L.gx+4,L.gx+L.gw-190),y:c.y+c.h+18,life:1.3})}return true}
  for(const s of COOK)if(inRect(p,s.r)){s.bump=1;sfx('tap');if(s.state==='cook')toast(`${s.name}：${FOOD[recOf(s).food].name}を作ってるよ`);else if(s.state==='empty')toast('上の食材の山をタップすると、ミニゾンビが運んでくるよ');return true}
  return false}
 function facUpgrade(id){const F=fac(),lv=F.lv[id];if(lv>=FAC_UP.length){toast(`${COOKBY[id].name}は最大まで強化ずみ！`);return}const u=FAC_UP[lv];
@@ -1568,7 +1568,10 @@ function drawPile(c,cr){const r=cr.r,n=save.raw[r.id]||0,b=1+.08*Math.sin((cr.bu
  const s=Math.min(cr.w*.34,cr.h*.34,18),m=Math.min(n,6),rows=[3,2,1];let k=0;
  if(!m){c.globalAlpha=.35;rawIcon(c,r,cr.x+cr.w/2,py-s*.5,s);c.globalAlpha=1}
  for(let row=0;row<3&&k<m;row++){const cnt=Math.min(rows[row],m-k);for(let i=0;i<cnt;i++){const xx=cr.x+cr.w/2+(i-(cnt-1)/2)*s*.78,yy=py-s*.45-row*s*.55;rawIcon(c,r,xx,yy,s);k++}} // ドサっと山積み
- c.font=`800 9.5px ${FONT}`;c.textAlign='center';c.textBaseline='middle';c.lineWidth=2.5;c.strokeStyle='#1d2a18';const lb=`${r.name.slice(0,3)}×${n}`;c.strokeText(lb,cr.x+cr.w/2,cr.y+5);c.fillStyle=n?'#fff1d2':'#9a8a78';c.fillText(lb,cr.x+cr.w/2,cr.y+5);c.restore()}
+ c.font=`800 9.5px ${FONT}`;c.textAlign='center';c.textBaseline='middle';c.lineWidth=2.5;c.strokeStyle='#1d2a18';const lb=`${r.name.slice(0,3)}×${n}`;c.strokeText(lb,cr.x+cr.w/2,cr.y+5);c.fillStyle=n?'#fff1d2':'#9a8a78';c.fillText(lb,cr.x+cr.w/2,cr.y+5);c.restore();
+ {const rc=recForRaw(r.id);if(rc){const t=`→${rc.yield}個`;c.font=`800 9.5px ${FONT}`;const iw=14,tw=c.measureText(t).width+iw+8,ty=cr.y+cr.h+1,x0=cr.x+cr.w/2-tw/2;c.fillStyle='rgba(30,24,20,.82)';c.beginPath();rr(c,x0,ty-7,tw,14,6);c.fill();drawFoodIn(c,FOOD[rc.food],{x:x0+3,y:ty-6,w:iw,h:12},false,1);c.fillStyle='#ffe9b8';c.textAlign='left';c.textBaseline='middle';c.fillText(t,x0+iw+5,ty+.5)}} // 食材1つで何個できるか
+ {const pend=(K.jobs||[]).filter(j=>j.t==='feed'&&j.raw===r.id).length+FAC_LANES.reduce((a,id)=>a+fac().q[id].filter(q=>q.raw===r.id).length,0);if(pend){const bx=cr.x+cr.w-6,by=cr.y+16,pu=1+.12*Math.sin(T*6);c.save();c.translate(bx,by);c.scale(pu,pu);c.fillStyle='#e0592a';c.strokeStyle='#2b1a10';c.lineWidth=1.5;c.beginPath();c.arc(0,0,9,0,TAU);c.fill();c.stroke();c.fillStyle='#fff';c.font=`800 11px ${FONT}`;c.textAlign='center';c.textBaseline='middle';c.fillText(String(pend),0,.5);c.restore();c.font=`800 8px ${FONT}`;c.textAlign='center';c.lineWidth=2.5;c.strokeStyle='#2b1a10';c.strokeText('加工中',bx,by+15);c.fillStyle='#ffd0a0';c.fillText('加工中',bx,by+15)}} // たのんだ回数
+ c.textBaseline='alphabetic'}
 /* 縦コンベア（上→下）。▼の矢印つき */
 function drawBeltV(c,r,on,spd){c.fillStyle='#232428';c.fillRect(r.x-3,r.y,r.w+6,r.h);c.fillStyle='#4a4c52';c.fillRect(r.x,r.y,r.w,r.h);
  const off=on?(T*spd*28)%8:0;c.fillStyle='#5c5f66';for(let y=r.y-8+off;y<r.y+r.h;y+=8){const y0=Math.max(r.y,y),y1=Math.min(r.y+r.h,y+3);if(y1>y0)c.fillRect(r.x+1,y0,r.w-2,y1-y0)}
