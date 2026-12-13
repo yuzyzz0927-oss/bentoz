@@ -1318,11 +1318,11 @@ const clockText=()=>{if(save.phase==='morning')return`朝 ${5+(save.amH||0)}:00`
 /* ---------- 仕込み＝ミニ工場 ----------
    左：食材置き場（木箱）→ 右手が運んで投入口へ → ベルトコンベアで機械へ → 機械が自動で調理 → できたら右手がバットへ運ぶ。
    機械は強化できる：Lv1 スピードUP / Lv2 出口コンベア（できた物が自動でバットへ） / Lv3 自動投入アーム（食材を自動で流す） */
-const FAC_LANES=['kama','fry','pan','board'],FAC_UP=[{n:'スピードUP',cost:600},{n:'ミニゾンビ+1',cost:1200},{n:'自動仕込み',cost:2400}],BELT_MAX=4;
+const FAC_LANES=['kama','fry','pan','board'],FAC_UP=[{n:'スピードUP',cost:600},{n:'もっとスピードUP',cost:1200},{n:'自動仕込み',cost:2400}],BELT_MAX=4;
 function fac(){const f=save.fac||(save.fac={});f.lv=f.lv||{};f.q=f.q||{};f.out=f.out||{};f.last=f.last||{};f.belt=f.belt||[];for(const l of FAC_LANES){f.lv[l]=f.lv[l]||0;f.q[l]=f.q[l]||[];f.out[l]=f.out[l]||[]}return f}
 const facRaws=()=>RAW.filter(r=>!r.direct&&rawOpen(r)&&RECIPES.some(rc=>rc.raw===r.id&&recOpen(rc)));
 const recForRaw=id=>RECIPES.find(rc=>rc.raw===id&&recOpen(rc));
-const facSpd=id=>fac().lv[id]>=1?1.6:1;
+const facSpd=id=>{const l=fac().lv[id];return l>=2?2.2:l>=1?1.6:1};
 /* 工場（仕込み画面）：上から見たステージ。上に食材の山 → 上の通路 → マシン4台 → 下の通路 → 出口（その下がバット）。
    ミニゾンビが通路と、マシンのあいだの通り道（縦の通路）を歩いて運ぶ */
 function facRect(){return{x:L.gx,y:L.xY,w:L.gw,h:L.xH+L.wH-L.lip}}
@@ -1407,7 +1407,7 @@ function drawArmsLamp(c){const F=fac(),G=K.fg,ts=G.corH/2;
  for(const id of FAC_LANES){if(F.lv[id]<3)continue;const s=COOKBY[id],o=K.lanes[id],put=K.arm&&T-(K.arm[id]||-9)<.6,im=put?IMG.arm2:IMG.arm1;if(!ok(im))continue;const z=ts*1.25;pdraw(c,im,s.r.x+s.r.w-z*.62,G.mY-z*.78,z,z)}
  if(T-(K.fullT||-9)<2&&ok(IMG.lampf1)){const e=G.exit,on=Math.floor(T/.3)%2,w=30,h=w*96/117;pdraw(c,on?IMG.lampf2:IMG.lampf1,e.x+e.w+10,e.y-h+4,w,h);if(on){c.font=`800 10px ${FONT}`;c.textAlign='left';c.textBaseline='middle';c.lineWidth=3;c.strokeStyle='#1d1a16';c.strokeText('バット満杯！',e.x+e.w+42,e.y-h/2+4);c.fillStyle='#ff6a5a';c.fillText('バット満杯！',e.x+e.w+42,e.y-h/2+4);c.textBaseline='alphabetic'}}}
 /* ---- ミニゾンビ（工場の運び係）。人数・速さは後でグレードアップできるように関数にしておく ---- */
-const wkCount=()=>{const F=fac();return Math.min(5,1+FAC_LANES.filter(id=>F.lv[id]>=2).length)};
+const wkCount=()=>{const F=fac();return 1};
 const wkSpeed=()=>95;
 function wkSpot(kind,id){const G=K.fg;
  if(kind==='pile'){const c=K.crates.find(c=>c.r.id===id);return{x:c.x+c.w/2,y:c.y+c.h-6,cor:'a'}}
