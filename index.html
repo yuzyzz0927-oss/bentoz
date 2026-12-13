@@ -63,7 +63,7 @@ const CATN={staple:'主食',main:'主菜',side:'副菜'};
 const COLN={red:'赤いもの',green:'緑のもの',yellow:'黄色いもの',white:'白いもの',brown:'茶色いもの',orange:'オレンジ'};
 /* 料理のドット素材（真上から・透過PNG）。当たり判定は poly のまま、絵だけ差し替え
    fit: 縦横比を保って枠に収める / tile: 敷き詰め（ご飯など大きさが変わるもの） */
-const ASSET_V='20261213s'; // 素材を差し替えたら上げる（ホーム画面アプリの古いキャッシュ対策）
+const ASSET_V='20261213t'; // 素材を差し替えたら上げる（ホーム画面アプリの古いキャッシュ対策）
 const vurl=u=>u.startsWith('assets/')?u+'?v='+ASSET_V:u;
 const FOOD_IMG={sake:'assets/food/sake.png',karaage:'assets/food/karaage1.png',hamburg:'assets/food/hamburg.png',tamago:'assets/food/tamago.png',kyabetsu:'assets/food/lettuce.png',rice:'assets/food/rice_grain.png',nori:'assets/food/nori.png',koifry:'assets/food/koifry.png',chikuwa:'assets/food/chikuwa.png',kinpira:'assets/food/kinpira.png',takuan:'assets/food/takuan.png',tartar:'assets/food/tartar.png',baran:'assets/food/baran.png',ume:'assets/food/ume.png'};
 const FOOD_FIT={rice:'grain'}; // grain：米粒の柄をドットのまま敷き詰める（ブロック状の継ぎ目なし）
@@ -529,14 +529,14 @@ cv.addEventListener('pointerdown',e=>{e.preventDefault();au();const p=ptr(e);
  try{cv.setPointerCapture(e.pointerId)}catch(_){}
  if(Math.hypot(p.x-L.sound.x,p.y-L.sound.y)<L.sound.r+10){save.sound=!save.sound;persist();sfx('tap');return}
  if(K.so){const so=soLayout(),kind=K.so.kind;if(inRect(p,so.prep)){K.so=null;sfx('tap');if(kind!=='end')toggleMode()}else if(inRect(p,so.close)){K.so=null;sfx('tap');endDay()}return}
- if(!tr&&!K.edit&&!K.shop&&save.phase==='day'&&inRect(p,endBtn())){K.so=Object.assign(soLayout(),{kind:'end'});sfx('tap');return}
+ if(!tr&&!K.edit&&!K.shop&&save.phase==='day'&&inRect(p,endBtn())){btnDown('end');K.so=Object.assign(soLayout(),{kind:'end'});sfx('tap');return}
  if(tr||fade)return;
  if(K.edit){edDown(p,e);return}
- if(mode==='prep'&&save.phase!=='night'&&inRect(p,regBtn())){K.band=!K.band;sfx('tap');return}
+ if(mode==='prep'&&save.phase!=='night'&&inRect(p,regBtn())){btnDown('reg');K.band=!K.band;sfx('tap');return}
  if(save.phase!=='night'&&p.y>=L.xY&&p.y<L.xY+L.xH&&(mode!=='prep'||K.band)){for(const b of menuBtns())if(inRect(p,b)){if(mode==='prep')openEditor(b.i);else chooseMenu(b.i);return}return}
  {const tc=tutClose();if(tc&&inRect(p,tc)){save.tut=99;persist();sfx('tap');toast('チュートリアルをとじたよ');return}}
  if(K.shop){phoneTap(p);return}
- if(canShop()&&inRect(p,shopBtn())){K.shop=true;K.cart={};K.band=false;sfx('tap');return}
+ if(canShop()&&inRect(p,shopBtn())){btnDown('shop');K.shop=true;K.cart={};K.band=false;sfx('tap');return}
  if(save.phase==='night'&&mode==='prep'){phoneTap(p);return}
  if(inRect(p,leverRect())){toggleMode();return}
  if(L.vat&&L.vat.tabsH)for(let i=0;i<save.vat.tiers.length;i++)if(inRect(p,tierTab(i))){save.vat.cur=i;persist();sfx('tap');return}
@@ -730,7 +730,7 @@ function coinBounds(){const cs=cust.coins;if(!cs.length)return null;let x0=1e9,x
    ASSETS に画像パスを入れると、その部分を画像で描画する（空なら手描き）
    ゾンビ: ZOMBIES[].img = {idle:'', happy:'', hmm:''}
    食材: FOODS[].img / 食材の容器: FOODS[].binImg                        */
-const ASSETS={w3paper:'assets/wrap3/paper.png',w3final:'assets/wrap3/final.png',w3sleeve:'assets/wrap3/sleeve.png',w3stamp:'assets/wrap3/stamp.png',frame:'assets/shop_window.png',outside:'assets/street_background.png',tray:'assets/food_tray.png',kitchenPrep:'assets/kitchen_prep.png',table:'assets/worktop.png',box:'assets/koban/box.png',boxrim:'assets/koban/rim.png',ui_play:'assets/ui/play.png',raw_kome:'assets/raw/kome.png',raw_sake:'assets/raw/sake.png',raw_tori:'assets/raw/tori.png',m_kama:'assets/fac/m_kama.png',m_fry:'assets/fac/m_fry.png',m_pan:'assets/fac/m_pan.png',m_board:'assets/fac/m_board.png',f_pallet:'assets/fac/pallet.png',f_tile:'assets/fac/tile.png',f_exit:'assets/fac/exit.png',f_pipe:'assets/fac/pipe.png',f_steam:'assets/fac/pipe_steam.png',f_fan:'assets/fac/fan.png',f_lamp:'assets/fac/lamp.png',f_light:'assets/fac/light.png',f_lantern:'assets/fac/lantern.png',raw_hiki:'assets/raw/hiki.png',raw_tama:'assets/raw/tama.png',raw_kyabetsu:'assets/raw/kyabetsu.png',mini_walk1:'assets/mini/walk1.png',mini_walk2:'assets/mini/walk2.png',mini_carry:'assets/mini/carry.png',mini_face:'assets/mini/face.png',ui_tap:'assets/ui/finger_tap.png',ui_swipe:'assets/ui/finger_swipe.png',raw_koi:'assets/raw/koi.png',raw_chikuwa:'assets/raw/chikuwa.png',raw_gobou:'assets/raw/gobou.png',raw_nori:'assets/raw/nori.png',raw_tartar:'assets/raw/tartar.png',raw_takuan:'assets/raw/takuan.png',raw_ume:'assets/raw/ume.png',ck_konro:'assets/cook/stove.png',ck_fryer:'assets/cook/fryer.png',ck_pan:'assets/cook/frying_pan.png',ck_kama:'assets/cook/rice_cooker.png',ck_board:'assets/cook/cutting_board.png',burnt_koifry:'assets/burnt/koifry.png',burnt_chikuwa:'assets/burnt/chikuwa.png',hand_chop:'assets/hand/chop.png',hand_grab:'assets/hand/grab.png',hand_mix:'assets/hand/mix.png',statusbar:'assets/ui/statusbar.png',bubble:'assets/ui/bubble.png',ui_pause:'assets/ui/pause.png',ui_grid:'assets/ui/grid.png',ui_minus:'assets/ui/minus.png',ui_plus:'assets/ui/plus.png',ui_ok:'assets/ui/okb.png',ui_ng:'assets/ui/ng.png',lid:'assets/koban/lid.png',chop:'assets/chopsticks.png',storage:'',kitchen:''};
+const ASSETS={w3paper:'assets/wrap3/paper.png',w3final:'assets/wrap3/final.png',w3sleeve:'assets/wrap3/sleeve.png',w3stamp:'assets/wrap3/stamp.png',frame:'assets/shop_window.png',outside:'assets/street_background.png',tray:'assets/food_tray.png',kitchenPrep:'assets/kitchen_prep.png',table:'assets/worktop.png',box:'assets/koban/box.png',boxrim:'assets/koban/rim.png',ui_play:'assets/ui/play.png',raw_kome:'assets/raw/kome.png',raw_sake:'assets/raw/sake.png',raw_tori:'assets/raw/tori.png',v_a1:'assets/v1/a1.png',v_a2:'assets/v1/a2.png',v_a3:'assets/v1/a3.png',v_a4:'assets/v1/a4.png',v_a5:'assets/v1/a5.png',v_a6:'assets/v1/a6.png',v_a7:'assets/v1/a7.png',v_a8:'assets/v1/a8.png',v_a9:'assets/v1/a9.png',v_a10:'assets/v1/a10.png',v_b1_raw:'assets/v1/b1_raw.png',v_b2:'assets/v1/b2.png',v_b3_1:'assets/v1/b3_1.png',v_b3_2:'assets/v1/b3_2.png',v_b3_3:'assets/v1/b3_3.png',v_b4_1:'assets/v1/b4_1.png',v_b4_2:'assets/v1/b4_2.png',v_b4_3:'assets/v1/b4_3.png',v_b5_1:'assets/v1/b5_1.png',v_b5_2:'assets/v1/b5_2.png',v_b5_3:'assets/v1/b5_3.png',v_b6_1:'assets/v1/b6_1.png',v_b6_2:'assets/v1/b6_2.png',v_b6_3:'assets/v1/b6_3.png',v_b7:'assets/v1/b7.png',v_b8:'assets/v1/b8.png',v_b9_kama:'assets/v1/b9_kama.png',v_b9_fry:'assets/v1/b9_fry.png',v_b9_pan:'assets/v1/b9_pan.png',v_b9_board:'assets/v1/b9_board.png',v_c1:'assets/v1/c1.png',v_c2:'assets/v1/c2.png',v_c3:'assets/v1/c3.png',v_c4_red:'assets/v1/c4_red.png',v_c4_green:'assets/v1/c4_green.png',v_c4_cream:'assets/v1/c4_cream.png',v_c5:'assets/v1/c5.png',v_c6:'assets/v1/c6.png',v_c7:'assets/v1/c7.png',v_c8:'assets/v1/c8.png',v_c9_blue:'assets/v1/c9_blue.png',v_c9_gold:'assets/v1/c9_gold.png',v_c10:'assets/v1/c10.png',v_c11:'assets/v1/c11.png',v_c12:'assets/v1/c12.png',v_d5:'assets/v1/d5.png',v_e1:'assets/v1/e1.png',v_e3:'assets/v1/e3.png',burnt_karaage:'assets/v1/d1.png',burnt_hamburg:'assets/v1/d2.png',burnt_sake:'assets/v1/d3.png',burnt_tamago:'assets/v1/d4.png',m_kama:'assets/fac/m_kama.png',m_fry:'assets/fac/m_fry.png',m_pan:'assets/fac/m_pan.png',m_board:'assets/fac/m_board.png',f_pallet:'assets/fac/pallet.png',f_tile:'assets/fac/tile.png',f_exit:'assets/fac/exit.png',f_pipe:'assets/fac/pipe.png',f_steam:'assets/fac/pipe_steam.png',f_fan:'assets/fac/fan.png',f_lamp:'assets/fac/lamp.png',f_light:'assets/fac/light.png',f_lantern:'assets/fac/lantern.png',raw_hiki:'assets/raw/hiki.png',raw_tama:'assets/raw/tama.png',raw_kyabetsu:'assets/raw/kyabetsu.png',mini_walk1:'assets/mini/walk1.png',mini_walk2:'assets/mini/walk2.png',mini_carry:'assets/mini/carry.png',mini_face:'assets/mini/face.png',ui_tap:'assets/ui/finger_tap.png',ui_swipe:'assets/ui/finger_swipe.png',raw_koi:'assets/raw/koi.png',raw_chikuwa:'assets/raw/chikuwa.png',raw_gobou:'assets/raw/gobou.png',raw_nori:'assets/raw/nori.png',raw_tartar:'assets/raw/tartar.png',raw_takuan:'assets/raw/takuan.png',raw_ume:'assets/raw/ume.png',ck_konro:'assets/cook/stove.png',ck_fryer:'assets/cook/fryer.png',ck_pan:'assets/cook/frying_pan.png',ck_kama:'assets/cook/rice_cooker.png',ck_board:'assets/cook/cutting_board.png',burnt_koifry:'assets/burnt/koifry.png',burnt_chikuwa:'assets/burnt/chikuwa.png',hand_chop:'assets/hand/chop.png',hand_grab:'assets/hand/grab.png',hand_mix:'assets/hand/mix.png',statusbar:'assets/ui/statusbar.png',bubble:'assets/ui/bubble.png',ui_pause:'assets/ui/pause.png',ui_grid:'assets/ui/grid.png',ui_minus:'assets/ui/minus.png',ui_plus:'assets/ui/plus.png',ui_ok:'assets/ui/okb.png',ui_ng:'assets/ui/ng.png',lid:'assets/koban/lid.png',chop:'assets/chopsticks.png',storage:'',kitchen:''};
 /* 窓枠素材の寸法（素材画像のピクセル）: 開口部 x ox0..ox1 / y oy0..bot, 上段(ひさし) 0..top, 下段(カウンター) bot..h */
 const FRAME={w:887,h:444,top:104,bot:343,ox0:78,ox1:807,oy0:30};
 /* 銀バット素材の9分割（素材ピクセル）: 左上の縁 l,t / 右下の縁 r,b。内側（床）に敷き詰めマスを置く */
@@ -839,19 +839,27 @@ function drawTop(c){const x0=L.gx,w=L.gw,y0=L.tY,WR=winRect(),FR=hasFrame(),wx0=
  if(cust)drawSpeech(c,wx0,wx1)}
 
 /* ---------- handover counter ---------- */
+/* ボタン板（C1〜C4）。押した瞬間だけへこんだ絵に切りかえる */
+function btnDown(id){K.btnDn={id,t:T}}
+const btnPressed=id=>K.btnDn&&K.btnDn.id===id&&T-K.btnDn.t<.18;
+function plate(c,b,col,id,label,icon){const pr=btnPressed(id),im=IMG['v_'+(pr?{red:'c4_red',green:'c4_green',cream:'c4_cream'}[col]:{red:'c1',green:'c2',cream:'c3'}[col])];
+ if(ok(im)){c.fillStyle='rgba(0,0,0,.3)';c.beginPath();rr(c,b.x+1,b.y+2,b.w,b.h,6);c.fill();pdraw(c,im,b.x,b.y+(pr?1:0),b.w,b.h)}
+ else{c.fillStyle={red:'#b8574b',green:'#5f7a5a',cream:'#e9dcc0'}[col];c.strokeStyle=INK;c.lineWidth=1.3;c.beginPath();rr(c,b.x,b.y,b.w,b.h,7);c.fill();c.stroke()}
+ const fs=Math.min(12,b.h*.48),ic=icon&&ok(icon)?b.h*.8:0;c.font=`800 ${fs}px ${FONT}`;const tw=c.measureText(label).width,x0=b.x+b.w/2-(tw+(ic?ic+2:0))/2,yy=b.y+b.h/2+(pr?1:0)+.5;
+ if(ic)pdraw(c,icon,x0,yy-ic/2,ic,ic);c.textAlign='left';c.textBaseline='middle';if(col!=='cream'){c.lineWidth=2.5;c.strokeStyle='#2b1a10';c.strokeText(label,x0+(ic?ic+2:0),yy)}c.fillStyle=col==='cream'?'#3a2a1e':'#fff8e6';c.fillText(label,x0+(ic?ic+2:0),yy);c.textBaseline='alphabetic'}
 function regBtn(){return{x:L.gx+L.gw/2-60,y:L.kY+L.kH*.18,w:120,h:L.kH*.64}}
-function drawRegBtn(c){if(mode!=='prep'||tr||save.phase==='night'||K.edit)return;const b=regBtn(),n=menus().filter(Boolean).length,pulse=!menuReady()&&!K.band?.5+.5*Math.sin(T*5):0;c.fillStyle='rgba(0,0,0,.3)';c.beginPath();rr(c,b.x+2,b.y+3,b.w,b.h,8);c.fill();c.fillStyle=K.band?'#d9902a':'#e9dcc0';c.strokeStyle='#1d1510';c.lineWidth=1.5;c.beginPath();rr(c,b.x,b.y,b.w,b.h,8);c.fill();c.stroke();if(pulse){c.strokeStyle=`rgba(255,220,120,${pulse})`;c.lineWidth=3;c.beginPath();rr(c,b.x-2,b.y-2,b.w+4,b.h+4,10);c.stroke()}c.fillStyle='#3a2a1e';c.font=`800 12px ${FONT}`;c.textAlign='center';c.textBaseline='middle';c.fillText(K.band?'登録をとじる':`お弁当登録 ${n}/${MENU_MAX}`,b.x+b.w/2,b.y+b.h/2+.5);c.textBaseline='alphabetic'}
-function endBtn(){const sp=L.sound;return{x:L.gx+8,y:sp.y+sp.r+6,w:64,h:22}} // 営業中はいつでも左上に
-function drawEndBtn(c){if(tr||save.phase!=='day'||K.edit||K.shop)return;const b=endBtn();c.fillStyle='rgba(0,0,0,.3)';c.beginPath();rr(c,b.x+1,b.y+2,b.w,b.h,7);c.fill();c.fillStyle='#b8574b';c.strokeStyle=INK;c.lineWidth=1.3;c.beginPath();rr(c,b.x,b.y,b.w,b.h,7);c.fill();c.stroke();c.fillStyle='#fff8e6';c.font=`800 10.5px ${FONT}`;c.textAlign='center';c.textBaseline='middle';c.fillText('営業終了',b.x+b.w/2,b.y+b.h/2+1);c.textBaseline='alphabetic'}
+function drawRegBtn(c){if(mode!=='prep'||tr||save.phase==='night'||K.edit)return;const b=regBtn(),n=menus().filter(Boolean).length,pulse=!menuReady()&&!K.band?.5+.5*Math.sin(T*5):0;plate(c,b,K.band?'red':'cream','reg',K.band?'登録をとじる':`お弁当登録 ${n}/${MENU_MAX}`);if(pulse){c.strokeStyle=`rgba(255,220,120,${pulse})`;c.lineWidth=3;c.beginPath();rr(c,b.x-2,b.y-2,b.w+4,b.h+4,10);c.stroke()}}
+function endBtn(){const sp=L.sound;return{x:L.gx+8,y:sp.y+sp.r+6,w:80,h:26}} // 営業中はいつでも左上に
+function drawEndBtn(c){if(tr||save.phase!=='day'||K.edit||K.shop)return;plate(c,endBtn(),'red','end','営業終了',IMG.v_c12)}
 // カウンターの下の空き帯（今後の機能を置く場所）。いまは木の棚板だけ
 function drawSpare(c){const y=L.xY,h=L.xH;c.fillStyle='#3a2c22';c.fillRect(L.gx,y,L.gw,h);c.fillStyle='#4a382b';for(let i=0;i<3;i++)c.fillRect(L.gx,y+h*(i+.5)/3-1,L.gw,2);c.fillStyle='rgba(0,0,0,.35)';c.fillRect(L.gx,y,L.gw,4);c.fillStyle='#241a14';c.fillRect(L.gx,y+h-3,L.gw,3);
  if(save.phase==='night')return;const prep=mode==='prep',ms=menus();
  for(const b of menuBtns()){const m=ms[b.i],sel=!prep&&B&&B.menu===b.i,ed=K.edit&&K.edit.slot===b.i,pulse=(!prep&&B&&B.menu==null&&cust&&cust.state==='wait'&&m)||(prep&&!m&&!menuReady())?.5+.5*Math.sin(T*5):0;
-  c.save();c.fillStyle=sel||ed?'#f4e2b0':m?'#e9dcc0':'rgba(233,220,192,.35)';c.strokeStyle=sel||ed?'#d9902a':'#1d1510';c.lineWidth=sel||ed?3:2;c.beginPath();rr(c,b.x,b.y,b.w,b.h,8);c.fill();c.stroke();
+  c.save();const cimg=ok(IMG.v_c7)&&ok(IMG.v_c8);if(cimg){c.globalAlpha=m||prep?1:.5;pdraw(c,m?IMG.v_c8:IMG.v_c7,b.x,b.y,b.w,b.h);c.globalAlpha=1;if(m){c.fillStyle='rgb(253,234,210)';c.fillRect(b.x+b.w*.06,b.y+b.h*.3,b.w*.74,b.h*.62)}if(sel||ed){c.strokeStyle='#d9902a';c.lineWidth=3;c.beginPath();rr(c,b.x,b.y+3,b.w,b.h-3,8);c.stroke()}}else{c.fillStyle=sel||ed?'#f4e2b0':m?'#e9dcc0':'rgba(233,220,192,.35)';c.strokeStyle=sel||ed?'#d9902a':'#1d1510';c.lineWidth=sel||ed?3:2;c.beginPath();rr(c,b.x,b.y,b.w,b.h,8);c.fill();c.stroke()}
   if(pulse){c.strokeStyle=`rgba(255,220,120,${pulse})`;c.lineWidth=3;c.beginPath();rr(c,b.x-2,b.y-2,b.w+4,b.h+4,10);c.stroke()}
   c.fillStyle='#3a2a1e';c.font=`800 10px ${FONT}`;c.textAlign='left';c.textBaseline='top';c.fillText('①②③'[b.i],b.x+5,b.y+4);
   if(m){miniBento(c,m,b.x+b.w/2,b.y+b.h*.46,Math.min(b.w*.86,b.h*.62*1.18));c.textAlign='center';c.textBaseline='bottom';c.font=`800 ${m.name.length>7?9:10.5}px ${FONT}`;c.fillText(m.name,b.x+b.w/2,b.y+b.h-3)}
-  else{c.textAlign='center';c.textBaseline='middle';c.font=`800 11px ${FONT}`;c.fillStyle=prep?'#3a2a1e':'rgba(58,42,30,.6)';c.fillText(prep?'＋ お弁当登録':'（未登録）',b.x+b.w/2,b.y+b.h/2)}
+  else{c.textAlign='center';c.textBaseline='middle';c.font=`800 11px ${FONT}`;c.fillStyle=prep?'#3a2a1e':'rgba(58,42,30,.6)';c.fillText(cimg?(prep?'タップで登録':'（未登録）'):prep?'＋ お弁当登録':'（未登録）',b.x+b.w/2,cimg?b.y+b.h*.88:b.y+b.h/2)}
   if(prep&&m){c.font=`800 8.5px ${FONT}`;c.textAlign='right';c.textBaseline='top';c.fillStyle='#8a5a2a';c.fillText('タップで編集',b.x+b.w-4,b.y+4)}
   c.restore()}}
 function menuBtns(){const n=MENU_MAX,x=L.gx+8,g=6,w=(L.gw-16-g*(n-1))/n,y=L.xY+6,h=L.xH-12;return[...Array(n)].map((_,i)=>({i,x:x+i*(w+g),y,w,h}))}
@@ -1308,14 +1316,14 @@ const facSpd=id=>fac().lv[id]>=1?1.6:1;
    ミニゾンビが通路と、マシンのあいだの通り道（縦の通路）を歩いて運ぶ */
 function facRect(){return{x:L.gx,y:L.xY,w:L.gw,h:L.xH+L.wH-L.lip}}
 function kitchenLayout(){const R=facRect(),x=R.x,w=R.w,y=R.y,h=R.h,rs=facRaws(),n=FAC_LANES.length;
- const wall=22,mw=Math.round(Math.min(w*.21,h*.27)),mH=Math.round(mw*1.08),exitH=Math.round(mw*1.1/3.38);
+ const wall=28,mw=Math.round(Math.min(w*.21,h*.27)),mH=Math.round(mw*.98),exitH=Math.round(mw*1.1/3.38);
  let rest=h-wall-mH-exitH,pileH=Math.round(clamp(rest*.34,40,70)),corH=Math.round((rest-pileH)/2);
  const gap=(w-n*mw)/(n+1),Ya=y+wall+pileH+corH*.5,mY=y+wall+pileH+corH,Yb=mY+mH+corH*.5;
  K.fg={x,y,w,h,wall,pileH,corH,Ya,Yb,mY,mH,mw,gap,aisles:[...Array(n+1)].map((_,i)=>x+gap/2+i*(mw+gap)),exit:{x:x+w/2-mw*.55,y:mY+mH+corH,w:mw*1.1,h:exitH}};
  const pw=(w-12)/Math.max(1,rs.length);K.raw={x,y,w,h:wall+pileH};
  K.crates=rs.map((r,i)=>({r,x:x+6+i*pw+2,y:y+wall+2,w:pw-4,h:pileH-4}));
  K.lanes={};FAC_LANES.forEach((id,i)=>{const mx=x+gap+(mw+gap)*i,r={x:mx,y:mY,w:mw,h:mH};COOKBY[id].r=r;
-  K.lanes[id]={id,cx:mx+mw/2,x:mx,w:mw,win:{x:r.x+5,y:r.y+r.h*.2,w:r.w-10,h:r.h*.6},up:{x:r.x+3,y:r.y+r.h-15,w:32,h:13}}});
+  K.lanes[id]={id,cx:mx+mw/2,x:mx,w:mw,win:{x:r.x+5,y:r.y+r.h*.2,w:r.w-10,h:r.h*.6},up:{x:r.x+2,y:r.y+r.h-16,w:40,h:15}}});
  K.home={x:x+w*.5,y:Ya};K.picker=null;K.jobs=K.jobs||[];K.wk=K.wk||[];for(const k of K.wk){k.path=[];k.x=clamp(k.x,x+8,x+w-8);k.y=k.cor==='b'?Yb:Ya;if(k.job)wkGo(k,wkTarget(k));else k.rest=0} // 画面サイズが変わったら行き先を引き直す
  if(!hand.x){hand.x=hand.tx=K.home.x;hand.y=hand.ty=K.home.y}}
 function spot(to){if(to==='raw')return{x:K.raw.x+K.raw.w*.8,y:K.raw.y+K.raw.h*.85};
@@ -1385,7 +1393,7 @@ function wkTick(dt){if(!K.fg)return;const F=fac();while(K.wk.length<wkCount()){c
    if(j){j.by=k;k.job=j;k.step=0;wkGo(k,j.t==='deliver'?wkSpot('out',j.lane):wkSpot('pile',j.raw))}
    } // 仕事がない時はその場で待つ（右上に戻らない）
   if(k.wait>0){k.wait-=dt;continue}
-  if(k.path.length){const p=k.path[0],dx=p.x-k.x,dy=p.y-k.y,d=Math.hypot(dx,dy),v=wkSpeed()*dt;if(Math.abs(dx)>.5)k.face=dx>0?1:-1;k.ph+=dt*11;
+  if(k.path.length){const p=k.path[0],dx=p.x-k.x,dy=p.y-k.y,d=Math.hypot(dx,dy),v=wkSpeed()*dt;if(Math.abs(dx)>.5)k.face=dx>0?1:-1;k.vert=Math.abs(dy)>Math.abs(dx)?(dy>0?1:-1):0;k.ph+=dt*11;k.ft=(k.ft||0)+dt;
    if(d<=v){k.x=p.x;k.y=p.y;k.path.shift();if(!k.path.length&&k.job)wkArrive(k,F)}else{k.x+=dx/d*v;k.y+=dy/d*v}}
   else k.ph=0}}
 function wkDone(k){K.jobs.splice(K.jobs.indexOf(k.job),1);k.job=null;k.rest=0;k.wait=.15}
@@ -1450,12 +1458,12 @@ function phoneLayout(){const p=phoneRect(),sx=p.x+10,sy=p.y+26,sw=p.w-20,sh=p.h-
  return{p,sx,sy,sw,sh,head,foot,rh,tabs,rows:RS.map((r,i)=>{const y=ry0+i*rh;return{r,y,minus:{x:sx+sw-bw*2-38,y:y+4,w:bw,h:rh-8},plus:{x:sx+sw-bw-6,y:y+4,w:bw,h:rh-8}}}),btn:K.shop?{x:sx+12,y:sy+sh-foot+28,w:sw-24-86,h:36}:{x:sx+12,y:sy+sh-foot+28,w:sw-24,h:36},close:{x:sx+sw-12-80,y:sy+sh-foot+28,w:80,h:36}}}
 const cartTotal=()=>RAW.reduce((s,r)=>s+(K.cart[r.id]||0)*r.price,0);
 /* いつでも買い物：行くとゲーム内で1時間すすむ。買った物はすぐ手持ちに入る */
-function shopBtn(){const sp=L.sound;return{x:sp.x-24,y:sp.y+sp.r+6,w:48,h:22}}
+function shopBtn(){const sp=L.sound;return{x:sp.x+sp.r-72,y:sp.y+sp.r+6,w:72,h:26}}
 function canShop(){return save.day&&save.phase!=='night'&&!tr&&!fade&&!K.edit&&!(B&&B.carry)}
 function goShopping(tot){save.money-=tot;const got=[];for(const id in K.cart){const n=K.cart[id];if(!n)continue;const r=RAWBY[id];if(r.direct)vatAdd(r.direct,r.yield*n);else save.raw[id]=(save.raw[id]||0)+n;got.push(`${r.name}×${n}`)}K.cart={};
  if(save.phase==='day')save.openSec=(save.openSec||0)+HOUR_SEC;else save.amH=(save.amH||0)+1;persist();sfx('chari');
  fade={t:0,text:'買い物に行ってきた',sub:`1時間すぎた…\n${got.join(' ')}\n-¥${tot.toLocaleString('ja-JP')}`}}
-function drawShopBtn(c){if(!canShop())return;const b=shopBtn();c.fillStyle='rgba(0,0,0,.3)';c.beginPath();rr(c,b.x+1,b.y+2,b.w,b.h,7);c.fill();c.fillStyle='#5f7a5a';c.strokeStyle='#1d1510';c.lineWidth=1.3;c.beginPath();rr(c,b.x,b.y,b.w,b.h,7);c.fill();c.stroke();c.fillStyle='#f1ecdc';c.font=`800 10.5px ${FONT}`;c.textAlign='center';c.textBaseline='middle';c.fillText('買い物',b.x+b.w/2,b.y+b.h/2+.5);c.textBaseline='alphabetic'}
+function drawShopBtn(c){if(!canShop())return;plate(c,shopBtn(),'green','shop','買い物',IMG.v_c11)}
 function phoneTap(pt){const P=phoneLayout();
  for(const tb of P.tabs)if(inRect(pt,tb)){if(K.cat!==tb.i){K.cat=tb.i;sfx('tap')}return}
  for(const row of P.rows){if(inRect(pt,row.plus)){if(cartTotal()+row.r.price>save.money){toast('お金が足りない…');sfx('ng');return}K.cart[row.r.id]=(K.cart[row.r.id]||0)+1;sfx('tap');return}
@@ -1502,6 +1510,7 @@ function drawShutter(c){if(shut<=0)return;const WR=winRect(),wx0=WR.x0,wx1=WR.x1
  x=wx0+ww*.82;hook(x);c.save();c.translate(x,ry+14);c.scale(k,k);c.fillStyle='#8a6440';c.strokeStyle=INK;c.lineWidth=1.5;c.beginPath();rr(c,-2.5,0,5,40,2);c.fill();c.stroke();c.fillStyle='#b9bfbc';c.beginPath();rr(c,-11,40,22,24,3);c.fill();c.stroke();c.restore();
  c.fillStyle='#4f5653';c.fillRect(wx0,wy1-8,ww,8);c.fillStyle='#2f3433';c.beginPath();rr(c,wx0+ww/2-18,wy1-14,36,8,3);c.fill();
  c.restore();
+ if(shut>=.99&&ok(IMG.v_e1)){const im=IMG.v_e1,hh=Math.min(wh*.5,ww*.55*im.naturalHeight/im.naturalWidth),w2=hh*im.naturalWidth/im.naturalHeight;pdraw(c,im,wx0+ww/2-w2/2,wy0+wh*.5-hh*.35,w2,hh)} // シャッターにタイトルロゴ
  if(shut>=.99){const t=save.phase==='night'?'本日閉店':save.phase==='morning'?'仕込み中（開店前）':'仕込み中';c.font=`800 12px ${FONT}`;const tw=c.measureText(t).width+20;c.textAlign='center';c.fillStyle='#2b2f2d';c.fillRect(wx0+ww/2-tw/2,wy1-40,tw,20);c.fillStyle='#e9dfc8';c.textBaseline='middle';c.fillText(t,wx0+ww/2,wy1-29.5);c.textBaseline='alphabetic'}}
 
 /* ---- drawing: mode lever on the counter ---- */
@@ -1528,10 +1537,10 @@ function drawKitchenBase(c){const key=[L.gx,L.wY,L.gw,L.wH,DPR].join();if(key!==
 function tag(c,t,x,y){c.font=`800 10.5px ${FONT}`;const w=c.measureText(t).width+10;c.save();c.translate(x,y);c.rotate(-.03);c.fillStyle='#e6dcc0';c.fillRect(-w/2,-7,w,14);c.fillStyle=INK;c.textAlign='center';c.textBaseline='middle';c.fillText(t,0,.5);c.restore()}
 function rawIcon(c,r,x,y,s){{const im=IMG['raw_'+r.id];if(ok(im)){drawImgFit(c,im,x,y,s*1.25,s*1.25);return}}c.fillStyle=r.col;c.strokeStyle=INK;c.lineWidth=1.2;c.beginPath();rr(c,x-s/2,y-s/2,s,s,3);c.fill();c.stroke();c.fillStyle=INK;c.font=`800 ${s*.62}px ${FONT}`;c.textAlign='center';c.textBaseline='middle';c.fillText(r.ch,x,y+.5)}
 let facKey='',facCache=null;
-function drawFacBase(c){const G=K.fg,R=facRect(),key=[R.x,R.y,R.w,R.h,DPR,G.mY,ok(IMG.f_tile),ok(IMG.f_exit),ok(IMG.f_light),ok(IMG.f_fan)].join();if(key!==facKey){facKey=key;facCache=document.createElement('canvas');facCache.width=Math.ceil(R.w*DPR);facCache.height=Math.ceil((R.h+L.lip)*DPR);const w=facCache.getContext('2d');w.scale(DPR,DPR);
+function drawFacBase(c){const G=K.fg,R=facRect(),key=[R.x,R.y,R.w,R.h,DPR,G.mY,ok(IMG.f_tile),ok(IMG.f_exit),ok(IMG.f_light),ok(IMG.f_fan),ok(IMG.v_b1_raw),ok(IMG.v_b2),ok(IMG.v_b8)].join();if(key!==facKey){facKey=key;facCache=document.createElement('canvas');facCache.width=Math.ceil(R.w*DPR);facCache.height=Math.ceil((R.h+L.lip)*DPR);const w=facCache.getContext('2d');w.scale(DPR,DPR);
   const W=R.w,H=R.h,oy=R.y,r=rng(91),T0=Math.max(14,Math.round(G.corH/2));w.fillStyle='#3f7a34';w.fillRect(0,0,W,H+L.lip);
   if(ok(IMG.f_tile)){const tz=32;for(let y=0;y<H;y+=tz)for(let x=0;x<W;x+=tz)w.drawImage(IMG.f_tile,x,y,tz,tz)}else for(let y=0;y<H;y+=T0)for(let x=0;x<W;x+=T0){w.fillStyle=(x/T0+y/T0)%2?'#468539':'#427f36';w.fillRect(x,y,T0,T0);w.fillStyle='rgba(20,50,20,.35)';w.fillRect(x,y+T0-1,T0,1);w.fillRect(x+T0-1,y,1,T0);w.fillStyle='rgba(255,255,255,.07)';w.fillRect(x+1,y+1,T0-2,1)} // 床タイル
-  const lane=(x,y,ww,hh)=>{w.fillStyle='#8d8f86';w.fillRect(x,y,ww,hh);w.fillStyle='#9fa197';for(let i=0;i<ww;i+=10)w.fillRect(x+i,y,5,hh);w.fillStyle='#e2bd2e';if(ww>hh){for(let i=0;i<ww;i+=12){w.fillRect(x+i,y,7,2);w.fillRect(x+i,y+hh-2,7,2)}}else{for(let i=0;i<hh;i+=12){w.fillRect(x,y+i,2,7);w.fillRect(x+ww-2,y+i,2,7)}}}; // 通路（動線）
+  const lane=(x,y,ww,hh)=>{if(ok(IMG.v_b8)){const t=Math.min(ww,hh);w.save();w.beginPath();w.rect(x,y,ww,hh);w.clip();for(let yy=y;yy<y+hh;yy+=t)for(let xx=x;xx<x+ww;xx+=t)w.drawImage(IMG.v_b8,xx,yy,t,t);w.restore();return}w.fillStyle='#8d8f86';w.fillRect(x,y,ww,hh);w.fillStyle='#9fa197';for(let i=0;i<ww;i+=10)w.fillRect(x+i,y,5,hh);w.fillStyle='#e2bd2e';if(ww>hh){for(let i=0;i<ww;i+=12){w.fillRect(x+i,y,7,2);w.fillRect(x+i,y+hh-2,7,2)}}else{for(let i=0;i<hh;i+=12){w.fillRect(x,y+i,2,7);w.fillRect(x+ww-2,y+i,2,7)}}}; // 通路（動線）
   const cw=Math.min(G.corH*.62,26),ya=G.Ya-oy,yb=G.Yb-oy;lane(4,ya-cw/2,W-8,cw);lane(4,yb-cw/2,W-8,cw);
   for(const ax of G.aisles){const xx=ax-R.x;lane(xx-cw*.4,ya+cw/2,cw*.8,yb-ya-cw)}
   {const e=G.exit,ex=e.x-R.x;lane(ex+e.w*.2,yb+cw/2,e.w*.6,e.y-oy-(yb+cw/2))}
@@ -1539,20 +1548,24 @@ function drawFacBase(c){const G=K.fg,R=facRect(),key=[R.x,R.y,R.w,R.h,DPR,G.mY,o
   for(let i=0;i<4;i++){w.fillStyle='rgba(110,20,20,.28)';w.beginPath();w.ellipse(r()*W,r()*H,2+r()*4,1+r()*2,0,0,TAU);w.fill()} // 血のしみ
   // 外かべ（上と左右）・角のブロック（ボンバーマン風の柱）
   w.fillStyle='#4a3e36';w.fillRect(0,0,W,G.wall);w.fillStyle='#3a302a';for(let x=0;x<W;x+=16)w.fillRect(x,0,1,G.wall);w.fillStyle='#2a221e';w.fillRect(0,G.wall-3,W,3);w.fillStyle='rgba(0,0,0,.3)';w.fillRect(0,G.wall,W,3);
-  {const fit=(im,x,hh)=>{if(!ok(im))return;const ww=hh*im.naturalWidth/im.naturalHeight;w.drawImage(im,x,(G.wall-hh)/2,ww,hh);return ww};fit(IMG.f_steam,6,G.wall-2);fit(IMG.f_light,W*.3,G.wall*.55);fit(IMG.f_light,W*.58,G.wall*.55);fit(IMG.f_fan,W-G.wall-6,G.wall-2)} // かべの装飾（配管・蛍光灯・換気扇）
+  if(ok(IMG.v_b1_raw)){const im=IMG.v_b1_raw,hh=G.wall,ww=hh*im.naturalWidth/im.naturalHeight;for(let x=0;x<W;x+=ww)w.drawImage(im,x,0,ww,hh)}else{const fit=(im,x,hh)=>{if(!ok(im))return;const ww=hh*im.naturalWidth/im.naturalHeight;w.drawImage(im,x,(G.wall-hh)/2,ww,hh);return ww};fit(IMG.f_steam,6,G.wall-2);fit(IMG.f_light,W*.3,G.wall*.55);fit(IMG.f_light,W*.58,G.wall*.55);fit(IMG.f_fan,W-G.wall-6,G.wall-2)} // かべの装飾（配管・蛍光灯・換気扇）
   w.fillStyle='#4a3e36';w.fillRect(0,0,4,H);w.fillRect(W-4,0,4,H);
-  const blk=(x,y,s)=>{w.fillStyle='#5d6168';w.fillRect(x,y,s,s);w.fillStyle='#7d828a';w.fillRect(x,y,s,s*.22);w.fillStyle='#3e4147';w.fillRect(x,y+s-3,s,3);w.fillStyle='#2a2c30';w.fillRect(x+3,y+s*.4,2,2);w.fillRect(x+s-5,y+s*.4,2,2)};
+  const blk=(x,y,s)=>{if(ok(IMG.v_b2)){w.drawImage(IMG.v_b2,x,y,s,s);return}w.fillStyle='#5d6168';w.fillRect(x,y,s,s);w.fillStyle='#7d828a';w.fillRect(x,y,s,s*.22);w.fillStyle='#3e4147';w.fillRect(x,y+s-3,s,3);w.fillStyle='#2a2c30';w.fillRect(x+3,y+s*.4,2,2);w.fillRect(x+s-5,y+s*.4,2,2)};
   {const s=Math.min(18,G.gap*.5);for(const yy of[G.mY-oy+6,G.mY-oy+G.mH-s-6]){blk(5,yy,s);blk(W-5-s,yy,s)}}
   if(ok(IMG.f_exit)){const e=G.exit,ex=e.x-R.x,ey=e.y-oy;w.drawImage(IMG.f_exit,ex-6,ey-4,e.w+12,e.h+4)}else{const e=G.exit,ex=e.x-R.x,ey=e.y-oy;w.fillStyle='#1d1d20';w.fillRect(ex,ey,e.w,e.h+L.lip);w.fillStyle='#e2bd2e';w.fillRect(ex-4,ey-3,4,e.h+3);w.fillRect(ex+e.w,ey-3,4,e.h+3);w.fillStyle='#2e2e33';for(let i=0;i<3;i++)w.fillRect(ex+3,ey+4+i*6,e.w-6,3);
    w.font=`800 9px ${FONT}`;w.textAlign='center';w.textBaseline='middle';w.fillStyle='#e2bd2e';w.fillText('▼ バットへ ▼',ex+e.w/2,ey+e.h*.6)}
   const ly=H;for(let x=0;x<W;x+=14){w.fillStyle=(x/14)%2?'#d8b432':'#2a2a2a';w.beginPath();w.moveTo(x,ly);w.lineTo(x+14,ly);w.lineTo(x+7,ly+L.lip);w.lineTo(x-7,ly+L.lip);w.fill()}
   {const e=G.exit,ex=e.x-R.x;w.fillStyle='#1d1d20';w.fillRect(ex,ly,e.w,L.lip)}}
- c.drawImage(facCache,R.x,R.y,R.w,R.h+L.lip)}
+ c.drawImage(facCache,R.x,R.y,R.w,R.h+L.lip);
+ if(ok(IMG.v_b7)){const z=G.wall-4,x=R.x+R.w-z/2-6,y=R.y+G.wall/2;c.save();c.translate(x,y);c.rotate(T*4);pdraw(c,IMG.v_b7,-z/2,-z/2,z,z);c.restore()}} // 換気扇がまわる
 /* ミニゾンビ（白い帽子のちびゾンビ）。上から見た感じで、歩くとちょこまか揺れる */
 function drawMiniZ(c,k){const sc=clamp(K.fg.mw/58,1,1.5),walk=k.path.length&&k.wait<=0,b=walk?Math.abs(Math.sin(k.ph))*2:0,lg=walk?Math.sin(k.ph)*2.5:0,x=Math.round(k.x),y=Math.round(k.y-b);
- {const im=k.carry?IMG.mini_carry:walk?(Math.sin(k.ph)>0?IMG.mini_walk1:IMG.mini_walk2):IMG.mini_walk1;if(ok(im)){const S2=Math.round(40*sc);c.fillStyle='rgba(0,0,0,.28)';c.beginPath();c.ellipse(x,k.y+8,S2*.28,S2*.08,0,0,TAU);c.fill();
-  c.save();c.translate(x,y+9);c.scale(k.face,1);c.imageSmoothingEnabled=false;pdraw(c,im,-S2/2,-S2,S2,S2);c.restore();
-  if(k.carry){const cy=y+9-S2*1.02;if(k.carry.kind==='raw')rawIcon(c,RAWBY[k.carry.raw],x,cy,13*sc);else{const f=FOOD[k.carry.food];c.fillStyle='#e8e6de';c.fillRect(x-10*sc,cy+3*sc,20*sc,4*sc);drawFoodIn(c,f,{x:x-10*sc,y:cy-9*sc,w:20*sc,h:16*sc},false,1)}}return}}
+ {const fi=Math.floor((k.ft||0)/.21)%2,v1=ok(IMG.v_a1);let im,flip=k.face;
+  if(v1){im=!walk?(k.carry?IMG.v_a6:IMG.v_a5):k.carry?(fi?IMG.v_a7:IMG.v_a6):k.vert<0?(fi?IMG.v_a4:IMG.v_a3):(fi?IMG.v_a2:IMG.v_a1);if(walk&&!k.carry)flip=1} // 帽子なしミニゾンビ：上下左右
+  else im=k.carry?IMG.mini_carry:walk?(Math.sin(k.ph)>0?IMG.mini_walk1:IMG.mini_walk2):IMG.mini_walk1;
+  if(ok(im)){const y=Math.round(k.y);const S2=Math.round(40*sc);c.fillStyle='rgba(0,0,0,.28)';c.beginPath();c.ellipse(x,k.y+8,S2*.28,S2*.08,0,0,TAU);c.fill();
+  c.save();c.translate(x,y+9);c.scale(flip,1);c.imageSmoothingEnabled=false;pdraw(c,im,-S2/2,-S2,S2,S2);c.restore();
+  if(k.carry){const cy=y+9-S2*(v1?.98:1.02);if(k.carry.kind==='raw')rawIcon(c,RAWBY[k.carry.raw],x,cy,13*sc);else{const f=FOOD[k.carry.food];c.fillStyle='#e8e6de';c.fillRect(x-10*sc,cy+3*sc,20*sc,4*sc);drawFoodIn(c,f,{x:x-10*sc,y:cy-9*sc,w:20*sc,h:16*sc},false,1)}}return}}
  c.save();c.translate(x,y);c.scale(sc*k.face,sc);
  c.fillStyle='rgba(0,0,0,.28)';c.beginPath();c.ellipse(0,9+b,7,2.5,0,0,TAU);c.fill();
  c.fillStyle='#3b3a46';c.fillRect(-4,4,3,5+lg);c.fillRect(1,4,3,5-lg); // 足
@@ -1584,12 +1597,15 @@ function drawBeltH(c,r,on){c.fillStyle='#232428';c.fillRect(r.x,r.y,r.w,r.h);c.f
 /* マシンの外枠（クリーム色の筐体・上に看板・下にランプ） */
 const FAC_ICON={kama:'rice',fry:'karaage',pan:'hamburg',board:'kyabetsu'};
 /* ゆずの工場マシン素材。窓（中身が見える所）とランプの位置は画像に対する割合。中身は毎フレーム別レイヤーで描く */
-const MACH={kama:{win:[.245,.41,.76,.67],lamp:[[.885,.42],[.885,.555]]},fry:{win:[.18,.25,.775,.44],lamp:[[.89,.43],[.89,.53]]},pan:{win:[.12,.33,.83,.68],lamp:[[.915,.46],[.915,.54]]},board:{win:[.21,.41,.84,.64],lamp:[[.89,.56]]}};
-function machRect(s){const im=IMG['m_'+s.id],r=s.r;if(!ok(im))return null;const k=Math.min(r.w/im.naturalWidth,r.h/im.naturalHeight),w=im.naturalWidth*k,h=im.naturalHeight*k;return{x:r.x+(r.w-w)/2,y:r.y+r.h-h,w,h}}
-function drawMachineImg(c,s,o,lv){const m=machRect(s);if(!m)return false;const D=MACH[s.id],rc=recOf(s),f=rc?FOOD[rc.food]:null,on=s.state==='cook',done=s.state==='done',burnt=s.state==='burnt',p=rc&&on?s.prog/rc.time:done?1:0,b=1+.04*Math.sin(s.bump*12)*s.bump;
+const MACH0={kama:{win:[.245,.41,.76,.67],lamp:[[.885,.42],[.885,.555]]},fry:{win:[.18,.25,.775,.44],lamp:[[.89,.43],[.89,.53]]},pan:{win:[.12,.33,.83,.68],lamp:[[.915,.46],[.915,.54]]},board:{win:[.21,.41,.84,.64],lamp:[[.89,.56]]}};
+const MACH1={kama:{win:[.15,.43,.83,.7],lamp:[[.47,.82]]},fry:{win:[.17,.39,.86,.75],lamp:[[.5,.87]]},pan:{win:[.2,.35,.86,.71],lamp:[[.5,.12]]},board:{win:[.14,.41,.88,.74],lamp:[]}}; // B9 空のマシン
+const machD=id=>ok(IMG['v_b9_'+id])?MACH1[id]:MACH0[id];
+const MIMG=id=>ok(IMG['v_b9_'+id])?IMG['v_b9_'+id]:IMG['m_'+id];
+function machRect(s){const im=MIMG(s.id),r=s.r;if(!ok(im))return null;const k=Math.min(r.w/im.naturalWidth,r.h/im.naturalHeight),w=im.naturalWidth*k,h=im.naturalHeight*k;return{x:r.x+(r.w-w)/2,y:r.y+r.h-h,w,h}}
+function drawMachineImg(c,s,o,lv){const m=machRect(s);if(!m)return false;const D=machD(s.id),rc=recOf(s),f=rc?FOOD[rc.food]:null,on=s.state==='cook',done=s.state==='done',burnt=s.state==='burnt',p=rc&&on?s.prog/rc.time:done?1:0,b=1+.04*Math.sin(s.bump*12)*s.bump;
  c.save();c.translate(m.x+m.w/2,m.y+m.h);c.scale(b,b);c.translate(-(m.x+m.w/2),-(m.y+m.h));
  c.fillStyle='rgba(0,0,0,.3)';c.beginPath();c.ellipse(m.x+m.w/2,m.y+m.h-2,m.w*.46,5,0,0,TAU);c.fill();
- pdraw(c,IMG['m_'+s.id],m.x,m.y,m.w,m.h);
+ pdraw(c,MIMG(s.id),m.x,m.y,m.w,m.h);
  const wx=m.x+m.w*D.win[0],wy=m.y+m.h*D.win[1],ww=m.w*(D.win[2]-D.win[0]),wh=m.h*(D.win[3]-D.win[1]),cx=wx+ww/2,cy=wy+wh/2;
  c.save();c.beginPath();rr(c,wx,wy,ww,wh,3);c.clip();
  if(s.id==='fry'){c.fillStyle=on||done?'#c98a2a':'#7a6a4a';c.fillRect(wx,wy,ww,wh);c.fillStyle='rgba(255,230,150,.35)';c.fillRect(wx,wy,ww,wh*.25)}
@@ -1597,16 +1613,22 @@ function drawMachineImg(c,s,o,lv){const m=machRect(s);if(!m)return false;const D
  else{c.fillStyle=on?'#3a2a22':'#232326';c.fillRect(wx,wy,ww,wh);if(s.id==='pan'){c.strokeStyle='#6b6f76';c.lineWidth=1;for(let x=wx+3;x<wx+ww;x+=5){c.beginPath();c.moveTo(x,wy+wh*.55);c.lineTo(x,wy+wh*.8);c.stroke()}
    if(on)for(let i=0;i<6;i++){const fl=Math.sin(T*18+i*1.7)*.5+.5,fx=wx+ww*(i+.5)/6;c.fillStyle=i%2?'#ffb02e':'#ff6a1e';c.beginPath();c.moveTo(fx-4,wy+wh);c.quadraticCurveTo(fx,wy+wh*.62-fl*5,fx+4,wy+wh);c.fill()}}} // グリルの炎がゆれる
  if(f&&(on||done||burnt)){const sz=Math.min(ww*(s.id==='kama'?.62:.42),wh*1.1),jump=on&&s.id==='pan'?Math.abs(Math.sin(T*5))*2:0;BURNV=burnt?1:done&&BURN[s.id]?clamp((s.over-(BURN[s.id]||1)*.3)/((BURN[s.id]||1)*.7),0,1)*.55:0;
-  if(s.id==='kama'){c.fillStyle=`rgba(245,240,228,${.3+.7*p})`;c.beginPath();c.ellipse(cx,wy+wh*.85,ww*.38,wh*.42*Math.max(.25,p),0,Math.PI,TAU);c.fill()}
+  const bi=burnt?IMG['burnt_'+f.id]:null;
+  if(s.id==='kama'){if(ok(IMG.v_d5)){c.globalAlpha=.25+.75*p;const rw=ww*.62,rh=rw*IMG.v_d5.naturalHeight/IMG.v_d5.naturalWidth;pdraw(c,IMG.v_d5,cx-rw/2,wy+wh-rh-1,rw,rh);c.globalAlpha=1}else{c.fillStyle=`rgba(245,240,228,${.3+.7*p})`;c.beginPath();c.ellipse(cx,wy+wh*.85,ww*.38,wh*.42*Math.max(.25,p),0,Math.PI,TAU);c.fill()}}
+  else if(bi&&ok(bi)){drawImgFit(c,bi,cx,cy+wh*.08,ww*.8,wh*.9)}
   else foodIn(c,f,cx,cy+wh*.08-jump,sz,p,s.id==='fry'?3:2);BURNV=0}
+ const fr=(n)=>IMG['v_'+n+'_'+(1+Math.floor(T*6+s.id.length)%3)];
+ if(on&&s.id==='pan'&&ok(fr('b6'))){const im=fr('b6'),fw=ww*.9,fh=fw/2;pdraw(c,im,cx-fw/2,wy+wh-fh*.9,fw,fh)} // グリルの炎（3コマ）
+ if(on&&s.id==='fry'&&ok(fr('b4'))){const z=Math.min(ww*.5,wh*1.2);pdraw(c,fr('b4'),cx-z/2,wy+wh*.2-z*.4,z,z)} // 油はね（3コマ）
  if(on&&s.id==='fry')for(let i=0;i<9;i++){const bx=wx+((i*37+T*40)%ww),by=wy+wh*(.35+((i*13)%5)/10),z=1.5+((T*5+i)%1)*2.5;c.fillStyle='rgba(255,246,210,.9)';c.fillRect(bx,by,z,z)} // 油がぷくぷく
  c.restore();
  if(on&&s.id==='board'){const kx=cx+ww*.18,ky=wy-4+Math.abs(Math.sin(T*9))*-8;c.fillStyle='#d9dde2';c.strokeStyle='#2a2b2e';c.lineWidth=1;c.beginPath();c.moveTo(kx-10,ky);c.lineTo(kx+6,ky);c.lineTo(kx+6,ky+9);c.lineTo(kx-10,ky+6);c.closePath();c.fill();c.stroke();c.fillStyle='#4a3020';c.fillRect(kx+6,ky+1,9,4)} // 包丁が上下
- if(on&&(s.id==='kama'||s.id==='pan'))for(let i=0;i<3;i++){const tt=(T*.7+i/3)%1;c.fillStyle=`rgba(${s.id==='pan'?'200,200,200':'255,255,255'},${.6*(1-tt)})`;const z=4+tt*7;c.fillRect(cx-z/2+Math.sin(T*2+i*2)*ww*.2,wy-tt*22-z/2,z,z)} // 湯気・煙
+ if(on&&(s.id==='kama'||s.id==='pan')&&ok(fr('b3'))){const im=s.id==='pan'?fr('b5'):fr('b3'),z=Math.min(m.w*.42,40),bob=(T*14)%6;c.globalAlpha=.9;pdraw(c,im,cx-z/2+(s.id==='pan'?m.w*.12:0),m.y-z*.55-bob,z,z);c.globalAlpha=1} // 湯気・焼き煙（3コマ）
+ else if(on&&(s.id==='kama'||s.id==='pan'))for(let i=0;i<3;i++){const tt=(T*.7+i/3)%1;c.fillStyle=`rgba(${s.id==='pan'?'200,200,200':'255,255,255'},${.6*(1-tt)})`;const z=4+tt*7;c.fillRect(cx-z/2+Math.sin(T*2+i*2)*ww*.2,wy-tt*22-z/2,z,z)} // 湯気・煙
  for(const[lx,ly]of D.lamp){const x=m.x+m.w*lx,y=m.y+m.h*ly,blink=Math.sin(T*8)>0;c.fillStyle=on?'#6dff7a':done&&blink?'#ff4a3a':burnt?'#ff4a3a':'#3a2e2a';c.beginPath();c.arc(x,y,Math.max(2,m.w*.025),0,TAU);c.fill();if(on||(done&&blink)){c.fillStyle=on?'rgba(110,255,122,.3)':'rgba(255,74,58,.3)';c.beginPath();c.arc(x,y,m.w*.05,0,TAU);c.fill()}}
  c.restore();
  if(on&&rc){const bw=m.w*.7,bx=m.x+m.w*.15,by=m.y+m.h+3;c.fillStyle='#1d1d20';c.fillRect(bx,by,bw,5);c.fillStyle='#6dd36a';c.fillRect(bx+1,by+1,(bw-2)*clamp(p,0,1),3)}
- if(done){const t='できた！',x=m.x+m.w/2,y=m.y+m.h*.1;c.font=`800 12px ${FONT}`;c.textAlign='center';c.textBaseline='middle';c.lineWidth=3;c.strokeStyle='#2b1a10';c.strokeText(t,x,y);c.fillStyle='#ffe08a';c.fillText(t,x,y);c.textBaseline='alphabetic'}
+ if(done){const t='できた！',x=m.x+m.w/2,y=m.y+m.h*.1;if(ok(IMG.v_c6)){const pw=Math.min(m.w*.8,66),ph=pw/2;pdraw(c,IMG.v_c6,x-pw/2,y-ph/2,pw,ph)}c.font=`800 12px ${FONT}`;c.textAlign='center';c.textBaseline='middle';c.lineWidth=3;c.strokeStyle='#2b1a10';c.strokeText(t,x,y);c.fillStyle='#ffe08a';c.fillText(t,x,y);c.textBaseline='alphabetic'}
  if(burnt){const t='こげた…タップ',x=m.x+m.w/2,y=m.y+m.h*.1;c.font=`800 11px ${FONT}`;c.textAlign='center';c.textBaseline='middle';c.lineWidth=3;c.strokeStyle='#1d1510';c.strokeText(t,x,y);c.fillStyle='#e8b8a0';c.fillText(t,x,y);c.textBaseline='alphabetic'}
  return true}
 function drawMachine(c,s,o,lv){const r=s.r,b=1+.04*Math.sin(s.bump*12)*s.bump;c.save();c.translate(r.x+r.w/2,r.y+r.h/2);c.scale(b,b);c.translate(-(r.x+r.w/2),-(r.y+r.h/2));
@@ -1629,7 +1651,7 @@ function drawKitchen(c){drawFacBase(c);const F=fac();
   if(!ok(IMG.m_kama)&&s.state==='cook'&&!tr)drawGear(c,s.r.x+s.r.w-7,s.r.y+14,5,T*4*facSpd(id),'#8b8d93');
   F.q[id].forEach((it,i)=>{const x=o.cx-8+i*7,y=s.r.y-4-i*2;c.fillStyle='#dcdcd6';c.fillRect(x-7,y-5,14,11);rawIcon(c,RAWBY[it.raw],x,y,10)}); // 投入口で待ってる食材
   if(lv>=3){const ax=s.r.x+s.r.w-6,ay=s.r.y+4;drawGear(c,ax,ay,4,T*3,'#8a8d94')}
-  const u=o.up;c.fillStyle=lv>=FAC_UP.length?'#c9a23a':'#3a6a8a';c.strokeStyle='#1b1b1e';c.lineWidth=1.2;c.beginPath();rr(c,u.x,u.y,u.w,u.h,4);c.fill();c.stroke();c.font=`800 8.5px ${FONT}`;c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';c.fillText(lv>=FAC_UP.length?`Lv${lv}★`:`Lv${lv}⬆`,u.x+u.w/2,u.y+u.h/2+.5)}
+  const u=o.up,mx=lv>=FAC_UP.length,bi=mx?IMG.v_c9_gold:IMG.v_c9_blue;if(ok(bi)){pdraw(c,bi,u.x,u.y,u.h*2.3,u.h);c.font=`800 10px ${FONT}`;c.textAlign='left';c.textBaseline='middle';c.lineWidth=2.5;c.strokeStyle='#1b1b1e';const t=mx?`${lv}★`:`${lv}⬆`;c.strokeText(t,u.x+u.h*2.3+1,u.y+u.h/2+.5);c.fillStyle='#fff';c.fillText(t,u.x+u.h*2.3+1,u.y+u.h/2+.5)}else{c.fillStyle=mx?'#c9a23a':'#3a6a8a';c.strokeStyle='#1b1b1e';c.lineWidth=1.2;c.beginPath();rr(c,u.x,u.y,u.w,u.h,4);c.fill();c.stroke();c.font=`800 8.5px ${FONT}`;c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';c.fillText(mx?`Lv${lv}★`:`Lv${lv}⬆`,u.x+u.w/2,u.y+u.h/2+.5)}}
  if(save.phase!=='night')for(const k of [...K.wk].sort((a,b)=>a.y-b.y))drawMiniZ(c,k);
  let t='食材の山をタップ → ミニゾンビが運ぶよ';
  if(save.phase==='night')t='';else if(COOK.some(s=>s.state==='burnt'))t='こげちゃった…マシンをタップですてよう';else if(K.wk.some(k=>k.carry))t='ミニゾンビが運んでるよ…';else if(COOK.some(s=>s.state==='cook'))t='マシンが調理中…どんどん運ぼう';else if(save.phase==='morning')t=menuReady()?'仕込みが済んだらレバーで開店！':'カウンターの「お弁当登録」で3つ登録しよう';
@@ -1721,7 +1743,7 @@ function drawSoldOut(c){if(!K.so||(mode!=='sale'&&K.so.kind!=='end'))return;cons
  c.fillStyle='#2b2f2d';c.textAlign='center';c.textBaseline='middle';c.font=`800 17px ${FONT}`;c.fillText(E?'今日はもう店じまい？':'食材がなくなった！',o.x+o.w/2,o.y+30);c.font=`700 11.5px ${FONT}`;c.fillStyle='#5a524a';const bc=billCalc();c.fillText(E?`いま閉めると 光熱費 ¥${bc.elec+bc.gas}（${bc.h}時間ぶん）`:'どうする？',o.x+o.w/2,o.y+56);
  for(const[b,t,col]of[[o.prep,E?'まだやる':'仕込みに戻る','#6f8f5a'],[o.close,'営業終了','#b8574b']]){c.fillStyle=col;c.beginPath();rr(c,b.x,b.y,b.w,b.h,10);c.fill();c.stroke();c.fillStyle='#fff8e6';c.font=`800 14px ${FONT}`;c.fillText(t,b.x+b.w/2,b.y+b.h/2+1)}
  c.textBaseline='alphabetic'}
-function drawNight(c){if(K.shop&&!tr){c.fillStyle='rgba(20,22,40,.45)';c.fillRect(L.gx,0,L.gw,VH);drawPhone(c);return}drawShopBtn(c);if(save.phase!=='night'||mode!=='prep'||tr)return;c.fillStyle='rgba(20,22,40,.45)';c.fillRect(L.gx,0,L.gw,VH);drawPhone(c)}
+function drawNight(c){if(K.shop&&!tr){c.fillStyle='rgba(20,22,40,.45)';c.fillRect(L.gx,0,L.gw,VH);drawPhone(c);return}drawShopBtn(c);if(save.phase!=='night'||mode!=='prep'||tr)return;if(ok(IMG.v_e3)){const im=IMG.v_e3,hh=L.gw*im.naturalHeight/im.naturalWidth;pdraw(c,im,L.gx,L.tY,L.gw,hh)}c.fillStyle='rgba(20,22,40,.45)';c.fillRect(L.gx,0,L.gw,VH);drawPhone(c)}
 /* ---- チュートリアル（大きい字の案内）。save.tut にどこまで済んだかを入れる。右上の×でスキップ ---- */
 const slotR=s=>({x:s.x-s.w/2,y:s.y-s.h/2,w:s.w,h:s.h});
 const TUT=[
@@ -1739,9 +1761,12 @@ function tutClose(){const st=tutStep();if(!st||fade||tr)return null;const b=tutB
 function tutBox(st){const fs=ok(IMG.mini_face)?16:17,lh=23,w=L.gw-28,fcw=ok(IMG.mini_face)?68:0,lines=[];X.font=`800 ${fs}px ${FONT}`;for(const ln of st.t.split('\n')){let cur='';for(const ch of ln){if(X.measureText(cur+ch).width>w-30-fcw&&cur){lines.push(cur);cur=ch}else cur+=ch}lines.push(cur)}const h=lines.length*lh+22,r=st.r(),below=r&&(r.y+r.h/2)<VH*.5;let y=below?r.y+r.h+14:r.y-h-14;y=clamp(y,L.tY+4,VH-h-4);return{x:L.gx+14,y,w,h,lines,fs,lh}}
 function drawTut(c){if(fade||tr||K.shop)return;const st=tutStep();if(!st)return;const r=st.r(),b=tutBox(st),pu=.5+.5*Math.sin(T*6);
  if(r){c.save();c.strokeStyle=`rgba(255,222,90,${.55+.45*pu})`;c.lineWidth=4;c.setLineDash([8,5]);c.lineDashOffset=-T*20;c.beginPath();rr(c,r.x-4,r.y-4,r.w+8,r.h+8,10);c.stroke();c.restore()}
- c.fillStyle='rgba(0,0,0,.35)';c.beginPath();rr(c,b.x+3,b.y+4,b.w,b.h,14);c.fill();c.fillStyle='#fff8e6';c.strokeStyle='#2b2333';c.lineWidth=3;c.beginPath();rr(c,b.x,b.y,b.w,b.h,14);c.fill();c.stroke();
- if(r){const tx=clamp(r.x+r.w/2,b.x+24,b.x+b.w-24),up=r.y>b.y;c.fillStyle='#fff8e6';c.beginPath();if(up){c.moveTo(tx-10,b.y+b.h-1);c.lineTo(tx+10,b.y+b.h-1);c.lineTo(tx,b.y+b.h+12)}else{c.moveTo(tx-10,b.y+1);c.lineTo(tx+10,b.y+1);c.lineTo(tx,b.y-12)}c.closePath();c.fill();c.stroke();c.fillRect(tx-9,up?b.y+b.h-4:b.y+1,18,4)}
- const fc=ok(IMG.mini_face)?Math.min(b.h-10,64):0;if(fc)pdraw(c,IMG.mini_face,b.x+8,b.y+(b.h-fc)/2,fc,fc);
+ if(ok(IMG.v_c5)){const im=IMG.v_c5,q=im.naturalWidth/400,E=16,BH=139,d=(sx,sy,sw,sh,dx,dy,dw,dh)=>pdraw(c,im,sx*q,sy*q,sw*q,sh*q,dx,dy,dw,dh);c.save();c.imageSmoothingEnabled=false;
+  d(0,0,E,E,b.x,b.y,E,E);d(E,0,400-2*E,E,b.x+E,b.y,b.w-2*E,E);d(400-E,0,E,E,b.x+b.w-E,b.y,E,E);d(0,E,E,BH-2*E,b.x,b.y+E,E,b.h-2*E);d(E,E,400-2*E,BH-2*E,b.x+E,b.y+E,b.w-2*E,b.h-2*E);d(400-E,E,E,BH-2*E,b.x+b.w-E,b.y+E,E,b.h-2*E);d(0,BH-E,E,E,b.x,b.y+b.h-E,E,E);d(E,BH-E,400-2*E,E,b.x+E,b.y+b.h-E,b.w-2*E,E);d(400-E,BH-E,E,E,b.x+b.w-E,b.y+b.h-E,E,E);
+  if(r){const tx=clamp(r.x+r.w/2,b.x+30,b.x+b.w-30),up=r.y>b.y;if(up)d(180,BH-4,50,160-BH+4,tx-25,b.y+b.h-4,50,160-BH+4);else{c.translate(0,b.y*2+4);c.scale(1,-1);d(180,BH-4,50,160-BH+4,tx-25,b.y,50,160-BH+4)}}c.restore()}
+ else{c.fillStyle='rgba(0,0,0,.35)';c.beginPath();rr(c,b.x+3,b.y+4,b.w,b.h,14);c.fill();c.fillStyle='#fff8e6';c.strokeStyle='#2b2333';c.lineWidth=3;c.beginPath();rr(c,b.x,b.y,b.w,b.h,14);c.fill();c.stroke()}
+ if(r&&!ok(IMG.v_c5)){const tx=clamp(r.x+r.w/2,b.x+24,b.x+b.w-24),up=r.y>b.y;c.fillStyle='#fff8e6';c.beginPath();if(up){c.moveTo(tx-10,b.y+b.h-1);c.lineTo(tx+10,b.y+b.h-1);c.lineTo(tx,b.y+b.h+12)}else{c.moveTo(tx-10,b.y+1);c.lineTo(tx+10,b.y+1);c.lineTo(tx,b.y-12)}c.closePath();c.fill();c.stroke();c.fillRect(tx-9,up?b.y+b.h-4:b.y+1,18,4)}
+ const fim=ok(IMG.v_a8)?IMG.v_a8:IMG.mini_face,fc=ok(fim)?Math.min(b.h-10,64):0;if(fc)pdraw(c,fim,b.x+8,b.y+(b.h-fc)/2,fc,fc);
  c.font=`800 ${b.fs}px ${FONT}`;c.fillStyle='#2b2333';c.textAlign='left';c.textBaseline='middle';b.lines.forEach((l,i)=>c.fillText(l,b.x+14+(fc?fc+4:0),b.y+11+b.lh*(i+.5)));
  if(r&&ok(IMG.ui_tap)){const z=44,bob=Math.abs(Math.sin(T*4))*6;pdraw(c,IMG.ui_tap,r.x+r.w*.5-z*.35,r.y+r.h*.5-z*.15+bob,z,z)}
  c.font=`800 16px ${FONT}`;c.fillStyle='#8a7a6a';c.textAlign='center';c.fillText('×',b.x+b.w-15,b.y+14);c.textBaseline='alphabetic'}
@@ -1751,7 +1776,7 @@ function drawSwipeHint(c){if(mode!=='sale'||!B||!B.closed||B.handed||B.carry||dr
  c.strokeStyle='#ffd86a';c.lineWidth=5;c.lineCap='round';c.beginPath();c.moveTo(x,y0);c.lineTo(x,y+8);c.stroke();c.fillStyle='#ffd86a';c.beginPath();c.moveTo(x-12,y+10);c.lineTo(x+12,y+10);c.lineTo(x,y-6);c.closePath();c.fill();
  if(ok(IMG.ui_swipe)){const z=56;c.save();c.translate(x+18,y+26);c.rotate(-Math.PI/2);pdraw(c,IMG.ui_swipe,-z/2,-z/2,z,z);c.restore()}else{c.fillStyle='#fff';c.strokeStyle='#2b2333';c.lineWidth=2;c.beginPath();c.arc(x+16,y+22,9,0,TAU);c.fill();c.stroke();c.beginPath();rr(c,x+11,y+4,9,18,4);c.fill();c.stroke()} // 指
  c.restore();const tx=L.gx+L.gw/2,ty=L.wY+18,txt='お弁当を上へスワイプして渡そう！';c.font=`800 17px ${FONT}`;const tw=c.measureText(txt).width+24;c.fillStyle='rgba(43,35,51,.9)';c.beginPath();rr(c,tx-tw/2,ty-16,tw,32,16);c.fill();c.fillStyle='#ffd86a';c.textAlign='center';c.textBaseline='middle';c.fillText(txt,tx,ty+1);c.textBaseline='alphabetic'}
-function drawFade(c){if(!fade)return;const a=fade.t<.4?fade.t/.4:fade.t>1.8?Math.max(0,(2.4-fade.t)/.6):1;c.globalAlpha=a;c.fillStyle='#14110f';c.fillRect(L.gx,0,L.gw,VH);c.fillStyle='#efe3c8';c.textAlign='center';c.textBaseline='middle';c.font=`800 26px ${FONT}`;c.fillText(fade.text,L.gx+L.gw/2,VH*.44);c.font=`800 12px ${FONT}`;wrapText(c,fade.sub,L.gw-40).forEach((l,i)=>c.fillText(l,L.gx+L.gw/2,VH*.44+34+i*17));c.globalAlpha=1;c.textBaseline='alphabetic'}
+function drawFade(c){if(!fade)return;const a=fade.t<.4?fade.t/.4:fade.t>1.8?Math.max(0,(2.4-fade.t)/.6):1;c.globalAlpha=a;c.fillStyle='#14110f';c.fillRect(L.gx,0,L.gw,VH);if(ok(IMG.v_e1)){const lw=Math.min(L.gw*.8,320),lh=lw*IMG.v_e1.naturalHeight/IMG.v_e1.naturalWidth;pdraw(c,IMG.v_e1,L.gx+L.gw/2-lw/2,VH*.44-lh-26,lw,lh)}c.fillStyle='#efe3c8';c.textAlign='center';c.textBaseline='middle';c.font=`800 26px ${FONT}`;c.fillText(fade.text,L.gx+L.gw/2,VH*.44);c.font=`800 12px ${FONT}`;wrapText(c,fade.sub,L.gw-40).forEach((l,i)=>c.fillText(l,L.gx+L.gw/2,VH*.44+34+i*17));c.globalAlpha=1;c.textBaseline='alphabetic'}
 
 /* ---------- main draw ---------- */
 function draw(){const c=X;c.setTransform(DPR,0,0,DPR,0,0);c.fillStyle='#2b2333';c.fillRect(0,0,VW,VH);
