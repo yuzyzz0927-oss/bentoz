@@ -1429,12 +1429,21 @@ function updateMode(dt){if(fade){fade.t+=dt;if(fade.t>2.4){const nx=fade.next;fa
  if(tr.t>=1){tr=null}}
 
 /* ---- kitchen taps: stations, recipe picker ---- */
+/* 仕込みの予約：食材をタップした順に番号がつく（20番まで）。上のかべの帯に順番を表示、タップで取り消し */
+const RES_MAX=20;
+const resJobs=()=>(K.jobs||[]).filter(j=>j.t==='feed');
+function resSlots(){const G=K.fg,n=RES_MAX,x0=G.x+6,w=(G.w-12)/n,h=Math.min(G.wall-4,w*1.25);return[...Array(n)].map((_,i)=>({i,x:x0+i*w,y:G.y+(G.wall-h)/2,w,h}))}
+function drawResStrip(c){if(save.phase==='night')return;const js=resJobs(),sl=resSlots(),G=K.fg;c.fillStyle='rgba(20,16,14,.72)';c.fillRect(G.x+3,G.y+1,G.w-6,G.wall-2);
+ for(const s0 of sl){const j=js[s0.i],x=s0.x+1,w=s0.w-2;c.fillStyle=j?(j.by?'#3d6b3a':'#e9dcc0'):'rgba(255,255,255,.07)';c.fillRect(x,s0.y,w,s0.h);if(j){c.strokeStyle=INK;c.lineWidth=1;c.strokeRect(x+.5,s0.y+.5,w-1,s0.h-1);rawIcon(c,RAWBY[j.raw],x+w/2,s0.y+s0.h*.58,w*.62)}
+  c.font=`800 ${Math.max(7,Math.round(w*.42))}px ${FONT}`;c.textAlign='left';c.textBaseline='top';const t=String(s0.i+1);if(j){c.lineWidth=2.5;c.strokeStyle='#1d1a16';c.strokeText(t,x+1,s0.y);c.fillStyle=j.by?'#b9ffb0':'#ffe08a';c.fillText(t,x+1,s0.y)}else{c.fillStyle='rgba(255,255,255,.22)';c.fillText(t,x+1,s0.y+1)}}c.textBaseline='alphabetic'}
 function kitchenTap(p){K.band=false;
+ if(save.phase!=='night'&&K.fg&&p.y<K.fg.y+K.fg.wall){const js=resJobs();for(const s0 of resSlots())if(inRect(p,s0)){const j=js[s0.i];if(j&&!j.by){K.jobs.splice(K.jobs.indexOf(j),1);sfx('pofu');toast(`${s0.i+1}番の${RAWBY[j.raw].name}を取り消したよ`)}else if(j)toast('もう運んでるよ');return true}}
  for(const id of FAC_LANES){const o=K.lanes[id];if(inRect(p,o.up)){facUpgrade(id);return true}}
  for(const c of K.crates)if(inRect(p,c)){const r=c.r,rc=recForRaw(r.id);if(!rc)return true;if(!(save.raw[r.id]>0)){toast(`${r.name}がない…夜に仕入れよう`);sfx('ng');return true}
    const lane=rc.st; // 予約は無限（持っている材料の数まで）
+   if(resJobs().length>=RES_MAX){toast(`仕込みの予約は${RES_MAX}番までだよ`);sfx('ng');return true}
    const want=K.jobs.filter(j=>j.t==='feed'&&j.raw===r.id&&!j.by).length;if(want>=save.raw[r.id]){toast(`${r.name}はもう全部たのんだよ`);sfx('ng');return true}
-   sfx('tap');c.bump=1;K.jobs.push({t:'feed',raw:r.id,lane,food:rc.food});{const k=K.jobs.filter(j=>j.t==='feed'&&j.raw===r.id).length+fac().q[lane].filter(q=>q.raw===r.id).length;floats.push({t:`${r.name} ${k}回分 → ${FOOD[rc.food].name}${rc.yield*k}個`,x:clamp(c.x-30,L.gx+4,L.gx+L.gw-190),y:c.y+c.h+18,life:1.3})}return true}
+   sfx('tap');c.bump=1;K.jobs.push({t:'feed',raw:r.id,lane,food:rc.food});{const k=K.jobs.filter(j=>j.t==='feed'&&j.raw===r.id).length+fac().q[lane].filter(q=>q.raw===r.id).length;floats.push({t:`${resJobs().length}番 ${r.name}`,x:clamp(c.x-30,L.gx+4,L.gx+L.gw-190),y:c.y+c.h+18,life:1.3})}return true}
  for(const s of COOK)if(inRect(p,s.r)){s.bump=1;sfx('tap');if(s.state==='cook')toast(`${s.name}：${FOOD[recOf(s).food].name}を作ってるよ`);else if(s.state==='empty')toast('上の食材の山をタップすると、ミニゾンビが運んでくるよ');return true}
  return false}
 function facUpgrade(id){const F=fac(),lv=F.lv[id];if(lv>=FAC_UP.length){toast(`${COOKBY[id].name}は最大まで強化ずみ！`);return}const u=FAC_UP[lv];
@@ -1770,7 +1779,7 @@ function drawKitchen(c){drawFacBase(c);const F=fac();drawBelts(c);
   if(F.q[id].length>4){const t=`+${F.q[id].length-4}`,x=o.cx-8+4*7+4,y=s.r.y-12;c.font=`800 10px ${FONT}`;c.textAlign='left';c.textBaseline='middle';c.lineWidth=3;c.strokeStyle='#1d1a16';c.strokeText(t,x,y);c.fillStyle='#fff3c8';c.fillText(t,x,y);c.textBaseline='alphabetic'}
   if(lv>=3&&!ok(IMG.arm1)){const ax=s.r.x+s.r.w-6,ay=s.r.y+4;drawGear(c,ax,ay,4,T*3,'#8a8d94')}
   const u=o.up,mx=lv>=FAC_UP.length,bi=mx?IMG.v_c9_gold:IMG.v_c9_blue;if(ok(bi)){pdraw(c,bi,u.x,u.y,u.h*2.3,u.h);c.font=`800 10px ${FONT}`;c.textAlign='left';c.textBaseline='middle';c.lineWidth=2.5;c.strokeStyle='#1b1b1e';const t=mx?`${lv}★`:`${lv}⬆`;c.strokeText(t,u.x+u.h*2.3+1,u.y+u.h/2+.5);c.fillStyle='#fff';c.fillText(t,u.x+u.h*2.3+1,u.y+u.h/2+.5)}else{c.fillStyle=mx?'#c9a23a':'#3a6a8a';c.strokeStyle='#1b1b1e';c.lineWidth=1.2;c.beginPath();rr(c,u.x,u.y,u.w,u.h,4);c.fill();c.stroke();c.font=`800 8.5px ${FONT}`;c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';c.fillText(mx?`Lv${lv}★`:`Lv${lv}⬆`,u.x+u.w/2,u.y+u.h/2+.5)}}
- drawArmsLamp(c);
+ drawArmsLamp(c);drawResStrip(c);
  if(save.phase!=='night')for(const k of [...K.wk].sort((a,b)=>a.y-b.y))drawMiniZ(c,k);
  let t='食材の山をタップ → ミニゾンビが運ぶよ';
  if(save.phase==='night')t='';else if(COOK.some(s=>s.state==='burnt'))t='こげちゃった…マシンをタップですてよう';else if(K.wk.some(k=>k.carry))t='ミニゾンビが運んでるよ…';else if(COOK.some(s=>s.state==='cook'))t='マシンが調理中…どんどん運ぼう';else if(save.phase==='morning')t=menuReady()?'仕込みが済んだらレバーで開店！':'カウンターの「お弁当登録」で3つ登録しよう';
