@@ -827,7 +827,7 @@ function update(dt){T+=dt;hintPulse=Math.max(0,hintPulse-dt);
  if(cust&&mode==='sale'&&!tr){const c=cust;c.t+=dt;const tx=custTarget();
   if(c.state==='walkin'){c.x+=Math.min(140*dt,tx-c.x);c.stepT+=dt;if(c.stepT>.33){c.stepT=0;sfx('step')}if(tx-c.x<1){c.state='wait';c.t=0;sfx('voice',c.z.voice)}}
   else if(c.state==='hmm'&&c.t>3.2){c.state='wait';c.t=0}
-  else if(c.state==='happy'&&c.t>1.1&&!c.coins.length&&c.holding){c.state='pay';if(Math.random()<.2&&ok(IMG.w_keitai_1)){c.cashless=true;c.keiT=0}else{const ds=payDenoms(c.pay);ds.forEach((v,i)=>c.coins.push({v,x:c.x+L.gw*.08,y:L.kY-L.kH*.2,d:i*Math.min(.12,1/ds.length),r:Math.random()*6}))}} // 札・硬貨が1枚ずつお金の箱へ（2割はスマホ払い）
+  else if(c.state==='happy'&&c.t>1.1&&!c.coins.length&&c.holding){c.state='pay';if(false){c.cashless=true;c.keiT=0}else{const ds=payDenoms(c.pay);ds.forEach((v,i)=>c.coins.push({v,x:c.x+L.gw*.08,y:L.kY-L.kH*.2,d:i*Math.min(.12,1/ds.length),r:Math.random()*6}))}} // 札・硬貨が1枚ずつお金の箱へ（2割はスマホ払い）
   else if(c.state==='leave'&&c.t>.7){c.x+=150*dt;c.stepT+=dt;if(c.stepT>.33){c.stepT=0;sfx('step')}if(c.x>L.gx+L.gw+100){cust=null;if(save.today>=DAY_CUST)endDay()}}
   for(const co of c.coins){const was=co.d;co.d-=dt;if(was>-.5&&co.d<=-.5){K.cashBump=.6;if(T-(K.coinSnd||0)>.05){K.coinSnd=T;sfx(co.v>=1000?'kasa':'chari')}}} // 1枚ずつチャリン
   if(c.state==='pay'&&c.coins.length&&c.coins.every(co=>co.d<-.5))dropCoins()
