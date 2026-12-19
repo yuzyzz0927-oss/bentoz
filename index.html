@@ -706,7 +706,7 @@ function openBox(){if(!B)return;B.closed=false;B.show=null;B.wrapped=false;B.wra
 function quickHand(){if(!B||B.handed)return;if(!cust||!(cust.state==='wait'||cust.state==='hmm')){toast('お客さんを待ってね');return}if(!B.closed){B.closed=true;lid.st='on';lid.sx=B.sx;lid.sy=B.sy;lid.sc=S*B.sc;sfx('kachi')}handOver()}
 function handOver(){if(!cust||!(cust.state==='wait'||cust.state==='hmm')){toast('お客さんを待ってね');return}
  if(!inside().length){cust.state='hmm';cust.t=0;cust.say='からっぽだぞぉ……';sfx('voice',cust.z.voice);return}
- {const v=bentoPrice(),bd=cust.order.budget;if(bd&&v>bd){cust.state='hmm';cust.t=0;cust.say=`${v}円は 高いぞぉ！`;sfx('ng');sfx('voice',cust.z.voice);K.shake={t:T,a:4};if(B.closed)openBox();floats.push({t:`${v-bd}円 オーバー！`,x:L.gx+L.gw/2,y:L.wY+L.wH*.35,life:1.6,c:1});return}} /* 予算オーバーは買ってくれない（ふたを開けて、料理を減らしてやり直し） */
+ {const v=bentoPrice(),bd=cust.order.budget;if(bd&&v>bd){cust.state='hmm';cust.t=0;cust.say='高いぞぉ！';sfx('ng');sfx('voice',cust.z.voice);K.shake={t:T,a:4};if(B.closed)openBox();floats.push({t:`${v-bd}円 オーバー！`,x:L.gx+L.gw/2,y:L.wY+L.wH*.35,life:1.6,c:1});return}} /* 予算オーバーは買ってくれない（ふたを開けて、料理を減らしてやり直し） */
  const res=evalOrder(cust.order),rate=res.filter(r=>r.ok).length/res.length;
  B.handed=true;sfx('su');persist();const fr=fillRatio(),fav=inside().some(i=>i.f.id===cust.z.fav);
  const bt=B.show?B.show.bt:beauty(),liked=!!bt[cust.z.like];const bonus=[];if(B.orig)bonus.push(['オリジナル',50]);if(bt.irodori)bonus.push(['いろどり◎',60]);if(bt.gissiri)bonus.push(['ぎっしり！',60]);if(bt.shikiri)bonus.push(['仕切り◎',30]);if(bt.topping)bonus.push(['一工夫',20]);if(liked)bonus.push(['大好き！',100]);{const bd=cust.order.budget,v=bentoPrice();if(bd&&v===bd)bonus.push(liked?['ダブルぴったり！',300]:['予算ぴったり！',100])}
@@ -727,7 +727,7 @@ function drawPriceTag(c,x,y,v,rot,big){const t=`${v}円`;c.save();c.font=`900 ${
  c.fillStyle='#1A0F0F';c.beginPath();c.arc(4.5,h/2,1.6,0,TAU);c.fill();c.fillStyle='#c0281e';c.textAlign='center';c.textBaseline='middle';c.fillText(t,w/2+3,h/2+1);c.restore();c.textBaseline='alphabetic'}
 let PB={v:0,pop:0};
 /* 今のお弁当の値段：箱の左下に下げた大きめの値札。料理を入れるたびに数字がカウントアップ */
-function drawPriceBoard(c){if(mode!=='sale'||!B||B.handed||B.carry||(B.closed&&lid.st!=='closing'&&lid.st!=='show'&&false)){PB.v=0;return}const v=bentoPrice();if(Math.abs(PB.v-v)<1)PB.v=v;else{PB.v+=(v-PB.v)*.18;PB.pop=1}PB.pop=Math.max(0,PB.pop-.05);
+function drawPriceBoard(c){return; /* 残りの金額は予算メーターに出すので、箱の下の値札はなし */if(mode!=='sale'||!B||B.handed||B.carry||(B.closed&&lid.st!=='closing'&&lid.st!=='show'&&false)){PB.v=0;return}const v=bentoPrice();if(Math.abs(PB.v-v)<1)PB.v=v;else{PB.v+=(v-PB.v)*.18;PB.pop=1}PB.pop=Math.max(0,PB.pop-.05);
  const bw=B.def.w*S*B.sc,bh=B.def.h*S*B.sc,x=B.sx-bw/2-8,y=B.sy+bh/2-6,txt=`${Math.round(PB.v/10)*10}円`;c.save();c.translate(x,y);c.rotate(-.06);const k=1+PB.pop*.12;c.scale(k,k);
  c.font=`900 19px ${FONT}`;const w=Math.max(72,c.measureText(txt).width+18),h=42;c.fillStyle='rgba(30,20,10,.35)';c.fillRect(3,3,w,h);c.fillStyle='#f6e7bf';c.fillRect(0,0,w,h);c.strokeStyle='#1A0F0F';c.lineWidth=2;c.strokeRect(0,0,w,h);
  c.fillStyle='#c0281e';c.fillRect(0,0,w,7);c.textAlign='center';c.textBaseline='middle';
@@ -749,7 +749,7 @@ function drawBudgetMeter(c){if(mode!=='sale'||!cust||!cust.order||!cust.order.bu
  c.fillStyle='#7d8682';c.fillRect(x,y,w,h);c.fillStyle='#9aa39e';c.fillRect(x,y,w,3);c.fillStyle='#5c6461';c.fillRect(x,y+h-4,w,4);c.strokeStyle='#1A0F0F';c.lineWidth=2;c.strokeRect(x+1,y+1,w-2,h-2);
  c.fillStyle='#3a403e';for(const[px,py]of[[x+4,y+4],[x+w-6,y+4],[x+4,y+h-6],[x+w-6,y+h-6]])c.fillRect(px,py,2,2);
  const pit=v===bd,sx=x+8,sy=y+5,sw=w-16,sh=h*.56;c.fillStyle='#1A0F0F';c.fillRect(sx-1,sy-1,sw+2,sh+2);c.fillStyle=over?'#5a1a14':pit?'#5a4a10':'#1f3a22';c.fillRect(sx,sy,sw,sh);
- c.fillStyle=over?'#ff8a70':pit?'#ffe066':'#9cf08a';c.textAlign='center';c.textBaseline='middle';c.font=`900 ${Math.round(sh*.42)}px ${FONT}`;c.fillText(pit?'ぴったり！':`${bd}円`,sx+sw/2,sy+sh*.3);c.font=`800 ${Math.round(sh*.34)}px ${FONT}`;c.fillText(`♥${LIKEN[cust.z.like]||'なんでも'}`,sx+sw/2,sy+sh*.74);
+ c.fillStyle=over?'#ff8a70':pit?'#ffe066':'#9cf08a';c.textAlign='center';c.textBaseline='middle';c.font=`900 ${Math.round(sh*.42)}px ${FONT}`;{const rest=bd-v,lab=!B||!inside().length?`${bd}円`:pit?'👍 ちょうど！':over?`${-rest}円 オーバー`:`あと ${rest}円`;if(pit){c.save();c.font=`900 ${Math.round(sh*.5)}px ${FONT}`;const bob=Math.abs(Math.sin(T*6))*2;c.fillText(lab,sx+sw/2,sy+sh*.3-bob);c.restore()}else c.fillText(lab,sx+sw/2,sy+sh*.3)} /* 詰めるたびに残りの金額。ちょうど0で👍 */c.font=`800 ${Math.round(sh*.34)}px ${FONT}`;c.fillText(`♥${LIKEN[cust.z.like]||'なんでも'}`,sx+sw/2,sy+sh*.74);
  const gy=sy+sh+4,gh=Math.max(5,h-(gy-y)-7);c.fillStyle='#1A0F0F';c.fillRect(sx-1,gy-1,sw+2,gh+2);c.fillStyle='#2b2f2d';c.fillRect(sx,gy,sw,gh);
  const k=Math.min(1,v/bd);if(PBM.k==null)PBM.k=k;PBM.k+=(k-PBM.k)*.2;c.fillStyle=over?'#e8402c':pit?(Math.sin(T*10)>0?'#ffe066':'#fff3c8'):'#6fd35a';c.fillRect(sx,gy,sw*PBM.k,gh);
  if(over&&Math.sin(T*14)>0){c.fillStyle='#ff5a3a';c.beginPath();c.arc(x+w-6,y+h/2,3,0,TAU);c.fill()}
